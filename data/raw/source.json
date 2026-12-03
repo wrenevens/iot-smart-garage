@@ -1,0 +1,10 @@
+{
+  "title": "Temperature Readings : IOT Devices",
+  "author": "Atul Anand Jha",
+  "dataset_url": "https://www.kaggle.com/datasets/atulanandjha/temperature-readings-iot-devices",
+  "download_url": "https://www.kaggle.com/api/v1/datasets/download/atulanandjha/temperature-readings-iot-devices",
+  "filename": "IOT-temp.csv",
+  "sha256": "2bf965701db96cd5788403d395a25d2dd7282bea24e317b7f7b157b7a02063d4",
+  "bytes": 6948127,
+  "license_from_kaggle_metadata": "GNU Lesser General Public License 3.0"
+}

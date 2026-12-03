@@ -1,0 +1,246 @@
+[
+  {
+    "id": "parking_lab",
+    "type": "tab",
+    "label": "Bãi xe • kiểm tra MQTT",
+    "disabled": false,
+    "info": "Bấm từng nút để thử. Dữ liệu thử dùng chung topic với thiết bị thật."
+  },
+  {
+    "id": "parking_broker",
+    "type": "mqtt-broker",
+    "name": "HiveMQ trên laptop",
+    "broker": "127.0.0.1",
+    "port": "1883",
+    "clientid": "parking-nodered-01",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true
+  },
+  {
+    "id": "parking_inject0",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Thử khoảng cách",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/entry/distance",
+    "payload": "{\"distance\":42.5,\"has_car\":true}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 60,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_inject1",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Thử nhiệt độ",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/basement/env",
+    "payload": "{\"temp\":31.5,\"hum\":65}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 110,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_inject2",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Mở barie",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/entry/gate",
+    "payload": "{\"gate\":\"OPEN\"}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 160,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_inject3",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Đóng barie",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/entry/gate",
+    "payload": "{\"gate\":\"CLOSE\"}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 210,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_inject4",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Bật quạt",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/basement/fan",
+    "payload": "{\"fan\":\"ON\"}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 260,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_inject5",
+    "type": "inject",
+    "z": "parking_lab",
+    "name": "Tắt quạt",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "parking/basement/fan",
+    "payload": "{\"fan\":\"OFF\"}",
+    "payloadType": "json",
+    "x": 145,
+    "y": 310,
+    "wires": [
+      [
+        "parking_tx"
+      ]
+    ]
+  },
+  {
+    "id": "parking_tx",
+    "type": "mqtt out",
+    "z": "parking_lab",
+    "name": "Gửi theo msg.topic",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "broker": "parking_broker",
+    "x": 430,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "parking_rx",
+    "type": "mqtt in",
+    "z": "parking_lab",
+    "name": "Nhận parking/#",
+    "topic": "parking/#",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "parking_broker",
+    "rap": true,
+    "rh": 0,
+    "nl": false,
+    "inputs": 0,
+    "x": 155,
+    "y": 400,
+    "wires": [
+      [
+        "parking_debug"
+      ]
+    ]
+  },
+  {
+    "id": "parking_debug",
+    "type": "debug",
+    "z": "parking_lab",
+    "name": "Xem topic và payload",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 430,
+    "y": 400,
+    "wires": []
+  }
+]

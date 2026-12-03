@@ -1,0 +1,166 @@
+{
+  "model": "StandardScaler + multi-output Ridge (solver=svd)",
+  "best_alpha": 10.0,
+  "alpha_candidates": [
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "selection_metric": "Minimum validation MAE, equal weighting across samples and six horizons.",
+  "fitted_on": "train only; no refit on validation or test",
+  "baseline": "Repeat temp_lag_00m for all six future intervals.",
+  "versions": {
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "pandas": "3.0.1",
+    "scikit_learn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "processed_file_sha256": {
+    "train": "a0f13a6dc8882b4f70d79e22a3d4ebff62b4d9b5ef191afac62e5f8f9236ccbe",
+    "validation": "9db02e158dcf658e001bef40d8fdb8e14813a14b8dde660f41c4506e1464a3b8",
+    "test": "c3a9e39604e7f2d3863ee7fd224344eb16c2cfc882a00e6c3680e00b32ff97f1"
+  },
+  "data_limitations": [
+    "Overlapping windows within each split are not independent observations.",
+    "One observed reading is sufficient for a 5-minute bin; a bin need not cover every minute.",
+    "Targets are aggregated interval temperatures, not instantaneous temperatures at the interval end.",
+    "Small, discontinuous indoor dataset; evaluation may be unstable and transfer to the parking model is unproven."
+  ],
+  "splits": {
+    "train": {
+      "samples": 248,
+      "ridge": {
+        "mae_c": 0.3422074687418102,
+        "rmse_c": 0.4739031498019511,
+        "mae_by_horizon_c": [
+          0.24792682155402648,
+          0.294075872666079,
+          0.33540189266614595,
+          0.36623686570535374,
+          0.39177312169320966,
+          0.41783023816604686
+        ],
+        "rmse_by_horizon_c": [
+          0.34826880217532186,
+          0.4061757166481958,
+          0.4574363635768815,
+          0.49766653032366537,
+          0.531272252484919,
+          0.5675077907859224
+        ]
+      },
+      "persistence": {
+        "mae_c": 0.2819220430107527,
+        "rmse_c": 0.4660878707130303,
+        "mae_by_horizon_c": [
+          0.1814516129032258,
+          0.23487903225806453,
+          0.2691532258064516,
+          0.3064516129032258,
+          0.3346774193548387,
+          0.3649193548387097
+        ],
+        "rmse_by_horizon_c": [
+          0.3314800631381388,
+          0.3987758485908529,
+          0.4509734095587369,
+          0.49340407441078277,
+          0.5245966192258827,
+          0.5590169943749475
+        ]
+      }
+    },
+    "validation": {
+      "samples": 59,
+      "ridge": {
+        "mae_c": 0.5385290539188435,
+        "rmse_c": 0.7842913948824835,
+        "mae_by_horizon_c": [
+          0.4839507070616435,
+          0.5240417160740466,
+          0.558064589802502,
+          0.5597458111784003,
+          0.5324523725192202,
+          0.5729191268772486
+        ],
+        "rmse_by_horizon_c": [
+          0.7161284008028407,
+          0.7622439077258153,
+          0.7818241899323924,
+          0.7986513246310438,
+          0.7795265615139794,
+          0.8602718342562095
+        ]
+      },
+      "persistence": {
+        "mae_c": 0.5522598870056498,
+        "rmse_c": 0.9111286227704837,
+        "mae_by_horizon_c": [
+          0.5,
+          0.5423728813559322,
+          0.5338983050847458,
+          0.6016949152542372,
+          0.5296610169491526,
+          0.6059322033898306
+        ],
+        "rmse_by_horizon_c": [
+          0.8709044587503192,
+          0.9159601797280587,
+          0.8709044587503192,
+          0.9544720787705329,
+          0.8835838041652024,
+          0.9660552323052791
+        ]
+      }
+    },
+    "test": {
+      "samples": 51,
+      "ridge": {
+        "mae_c": 0.27499591653836514,
+        "rmse_c": 0.36903904662172093,
+        "mae_by_horizon_c": [
+          0.28784841747801493,
+          0.29402142250359997,
+          0.2723602685032364,
+          0.27161467883648527,
+          0.2636792048062685,
+          0.26045150710258586
+        ],
+        "rmse_by_horizon_c": [
+          0.43148242594651676,
+          0.38805608113391404,
+          0.35749488869327856,
+          0.34574927008192413,
+          0.338137383539039,
+          0.3445174280533278
+        ]
+      },
+      "persistence": {
+        "mae_c": 0.2965686274509804,
+        "rmse_c": 0.513104418019227,
+        "mae_by_horizon_c": [
+          0.28431372549019607,
+          0.3333333333333333,
+          0.28921568627450983,
+          0.3088235294117647,
+          0.29901960784313725,
+          0.2647058823529412
+        ],
+        "rmse_by_horizon_c": [
+          0.5332107702308685,
+          0.5423261445466404,
+          0.5085060780094462,
+          0.5204164998665332,
+          0.4938345360741873,
+          0.4774318553161155
+        ]
+      }
+    }
+  },
+  "validation_winner": "ridge",
+  "note": "The saved artifact is Ridge, regardless of whether it beats persistence. No automatic deployment."
+}

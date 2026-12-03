@@ -1,0 +1,60 @@
+{
+  "best_alpha": 10.0,
+  "fitted_on": "train only",
+  "versions": {
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "pandas": "3.0.1",
+    "scikit_learn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "contract": {
+    "step_minutes": 5,
+    "history_bins": 12,
+    "future_bins": 6,
+    "aggregation": "Median per timestamp, then median per 5-minute bin.",
+    "bin_convention": "Label is bin_end; observations belong to [bin_end-5min, bin_end).",
+    "forecast_origin": "End of last fully observed historical bin.",
+    "feature_example": "temp_lag_00m covers [origin-5min, origin); temp_lag_55m covers [origin-60min, origin-55min).",
+    "target_example": "temp_next_05m covers [origin, origin+5min); temp_next_30m covers [origin+25min, origin+30min).",
+    "timezone": "Unspecified in source; timestamps kept naive, without assigning Vietnam timezone.",
+    "imputation": "None; only windows with all 18 bins observed are retained.",
+    "outliers": "No automatic clipping/removal; median aggregation only.",
+    "scaling": "None. Fit any future scaler on train only, inside the training pipeline.",
+    "features": [
+      "temp_lag_55m",
+      "temp_lag_50m",
+      "temp_lag_45m",
+      "temp_lag_40m",
+      "temp_lag_35m",
+      "temp_lag_30m",
+      "temp_lag_25m",
+      "temp_lag_20m",
+      "temp_lag_15m",
+      "temp_lag_10m",
+      "temp_lag_05m",
+      "temp_lag_00m"
+    ],
+    "targets": [
+      "temp_next_05m",
+      "temp_next_10m",
+      "temp_next_15m",
+      "temp_next_20m",
+      "temp_next_25m",
+      "temp_next_30m"
+    ],
+    "metadata_columns_not_for_training": [
+      "sample_id",
+      "segment_id",
+      "history_start",
+      "forecast_origin",
+      "target_end"
+    ]
+  },
+  "source_sha256": "2bf965701db96cd5788403d395a25d2dd7282bea24e317b7f7b157b7a02063d4",
+  "processed_file_sha256": {
+    "train": "a0f13a6dc8882b4f70d79e22a3d4ebff62b4d9b5ef191afac62e5f8f9236ccbe",
+    "validation": "9db02e158dcf658e001bef40d8fdb8e14813a14b8dde660f41c4506e1464a3b8",
+    "test": "c3a9e39604e7f2d3863ee7fd224344eb16c2cfc882a00e6c3680e00b32ff97f1"
+  }
+}

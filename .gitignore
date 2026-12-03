@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+flows_cred.json
+*_cred.json
+secrets.h
+data/raw/*.csv
+data/processed/
