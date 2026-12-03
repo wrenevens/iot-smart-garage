@@ -1,5 +1,41 @@
 [
   {
+    "id": "garage_dashboard",
+    "type": "tab",
+    "label": "Dashboard và đăng nhập",
+    "info": "Hiếu: đăng ký/đăng nhập Supabase, biểu đồ và điều khiển. Phú: hiển thị cảm biến và dự báo."
+  },
+  {
+    "id": "garage_dashboard_layout",
+    "type": "comment",
+    "z": "garage_dashboard",
+    "name": "Trang đăng nhập → Dashboard: cổng, hầm xe, lịch sử, dự báo, chatbot",
+    "info": "Nối dữ liệu thật của tab MQTT. Kiểm tra phiên trước khi gửi lệnh barie/quạt.",
+    "x": 310, "y": 80, "wires": []
+  },
+  {
+    "id": "garage_services",
+    "type": "tab",
+    "label": "Dữ liệu và dịch vụ",
+    "info": "Nơi ghép các luồng backend của nhóm."
+  },
+  {
+    "id": "garage_phu",
+    "type": "comment",
+    "z": "garage_services",
+    "name": "Phú: env → Supabase, cảnh báo ntfy, gọi API dự báo",
+    "info": "ID 6, 8, 12. Chỉ ghi topic parking/basement/env vào env_logs.",
+    "x": 270, "y": 80, "wires": []
+  },
+  {
+    "id": "garage_hieu",
+    "type": "comment",
+    "z": "garage_services",
+    "name": "Hiếu: truy vấn lịch sử, email 22 giờ, chatbot Gemini",
+    "info": "ID 7, 9, 10. Gửi kết quả về tab Dashboard.",
+    "x": 270, "y": 160, "wires": []
+  },
+  {
     "id": "parking_lab",
     "type": "tab",
     "label": "Bãi xe • kiểm tra MQTT",

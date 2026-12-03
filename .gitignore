@@ -7,5 +7,5 @@ __pycache__/
 flows_cred.json
 *_cred.json
 secrets.h
-data/raw/*.csv
-data/processed/
+ai/data/
+ai/reports/

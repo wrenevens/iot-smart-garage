@@ -1,6 +1,6 @@
 """Bước 3: học Ridge dự báo trực tiếp 6 khoảng nhiệt độ từ 12 khoảng quá khứ.
 
-Chạy từ project: .venv/Scripts/python.exe scripts/train_model.py
+Từ gốc repo: python ai/training/train_model.py
 Luồng: đọc dữ liệu -> baseline -> chọn alpha bằng validation -> đánh giá -> lưu.
 Không fit lại trên validation/test; mô hình lưu đúng là mô hình được đánh giá.
 """
@@ -156,7 +156,7 @@ def main():
     print(f"Alpha được chọn: {best_alpha:g}")
 
     report_directory = root / "reports" / "training"
-    model_directory = root / "models"
+    model_directory = root / "model"
     report_directory.mkdir(parents=True, exist_ok=True)
     model_directory.mkdir(parents=True, exist_ok=True)
     versions = {

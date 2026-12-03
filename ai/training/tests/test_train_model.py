@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from scripts.train_model import persistence_predict, regression_metrics, select_ridge
+from ai.training.train_model import persistence_predict, regression_metrics, select_ridge
 
 
 class TrainingTests(unittest.TestCase):

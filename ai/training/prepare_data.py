@@ -1,7 +1,7 @@
 """Bước 2: chuẩn bị dữ liệu nhiệt độ trong phòng cho dự báo nhiều bước.
 
-Chạy: python scripts/prepare_data.py
-Đầu vào: data/raw/IOT-temp.csv; đầu ra: data/processed/.
+Từ gốc repo: python ai/training/prepare_data.py
+Đầu vào: ai/data/raw/IOT-temp.csv; đầu ra: ai/data/processed/.
 Giữ nguyên CSV gốc. Chưa huấn luyện hoặc chuẩn hóa dữ liệu.
 """
 

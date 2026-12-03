@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from scripts.prepare_data import (
+from ai.training.prepare_data import (
     FEATURES, TARGETS, aggregate_indoor, make_samples,
     split_chronologically, verify_splits,
 )
