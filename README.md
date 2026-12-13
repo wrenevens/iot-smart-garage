@@ -6,8 +6,8 @@ firmware/garage/
   sensors.ino         Phú · HC-SR04, LDR/LED, DHT11
   actuators.ino       Hiếu · servo barie và relay quạt
 node-red/
-  flows.json          MQTT, khung Dashboard/đăng nhập và các dịch vụ
-  .env.example        Các biến Supabase cho backend
+  flows.json          Dashboard 2, đăng nhập, MQTT và các kết nối dịch vụ
+  .env.example        Các biến môi trường cho Node-RED
 supabase/migrations/  SQL tạo bảng env_logs
 ai/
   predict.py          Hàm predict(history) dùng lại model đã train
@@ -21,9 +21,45 @@ report/bao-cao.md     Khung báo cáo và kết quả demo
 
 **Hiếu** phụ trách ID 2, 5, 7, 9, 10, 11. Viết phần điều khiển trong `actuators.ino`, làm đăng nhập, biểu đồ lịch sử, báo cáo email và chatbot trong Node-RED. Cả hai mở cùng sketch `garage.ino` và thống nhất chân GPIO trước khi đấu.
 
-## MQTT và Supabase
+## Test linh kiện qua Serial Monitor
 
-Import [flow](node-red/flows.json) một lần vào Node-RED. Nếu đã import bản cũ, sao lưu các sửa đổi rồi thay tab MQTT cũ để tránh trùng nút và kết nối. Tab **Bãi xe • kiểm tra MQTT** đã có các nút thử. Hai tab còn lại là khung trong editor để thêm node Dashboard và dịch vụ.
+Mở [hardware_test.ino](firmware/hardware_test/hardware_test.ino), cài DHT sensor library của Adafruit và Adafruit Unified Sensor. Sketch này dùng servo GPIO14, TRIG GPIO18, ECHO GPIO19 (qua chia áp nếu ECHO là 5 V), relay GPIO2, quang trở GPIO3, DHT11 GPIO4 và LED GPIO1. Mở Serial Monitor 115200 và gửi `?` để xem lệnh.
+
+## Thử quạt với ESP32-C6 Super Mini
+
+1. Trong Arduino IDE chọn board ESP32C6 Dev Module (gói esp32 của Espressif). Cài PubSubClient của Nick O’Leary và ArduinoJson bản 7. Nếu đọc Serial qua cổng USB của bo, bật USB CDC On Boot khi menu này có sẵn.
+2. Sao chép `firmware/garage/secrets.example.h` thành `secrets.h` cùng thư mục. Điền Wi-Fi 2,4 GHz và IPv4 Wi-Fi của laptop chạy HiveMQ. Đặt MQTT_USER và MQTT_PASSWORD nếu broker yêu cầu xác thực.
+3. Sketch MQTT `garage.ino` đang đặt `RELAY_PIN = 8`. Nếu giữ dây như sketch test, đổi thành `RELAY_PIN = 2` trước khi nạp. Dùng module relay có đầu vào tương thích 3,3 V. Nếu relay kích LOW, đặt `RELAY_ACTIVE_LOW = true` trong `garage.ino`. Cấp nguồn module theo nhãn và nối GND chung cho đầu vào điều khiển. Với quạt DC 5 V, nối nguồn +5 V vào COM, NO tới cực dương quạt và cực âm quạt về âm nguồn. GPIO chỉ cấp tín hiệu điều khiển.
+4. Nạp `garage.ino`, mở Serial Monitor 115200. Khi thấy `MQTT san sang`, bấm **Bật quạt** rồi **Tắt quạt** trong flow Node-RED. Đối chiếu `Quat: ON/OFF` với quạt thực tế. Firmware đặt quạt tắt lúc khởi tạo, giữ lệnh cuối khi mất kết nối và đăng ký lại topic khi MQTT kết nối lại.
+
+## Chạy giao diện Node-RED
+
+1. Chạy `node-red`, mở [trình chỉnh sửa](http://127.0.0.1:1880). Trong **Manage palette** kiểm tra đã cài `@flowfuse/node-red-dashboard` (đã thử với 1.36.0).
+2. Chọn **Import → select a file to import**, chọn [flows.json](node-red/flows.json), bấm **Import → Deploy**. Nếu đã nhập bản cũ, xuất bản sao trước khi thay ba tab của dự án để tránh trùng route và Client ID. Giữ nguyên các flow khác.
+3. Mở [giao diện bãi xe](http://127.0.0.1:1880/ui/garage). Chọn **Xem thử với dữ liệu mẫu** để thử các nút ngay cả khi chưa cấu hình dịch vụ. Thao tác này chỉ thay đổi dữ liệu trong trình duyệt. Các nút trong tab editor **Bãi xe • kiểm tra MQTT** vẫn gửi lệnh thật.
+4. Để chỉnh giao diện, mở node **Giao diện • /ui/garage** trong tab **Dashboard và đăng nhập**. Phần `template` là bố cục, `script` xử lý thao tác và `style` định dạng. Tab **Dữ liệu và dịch vụ** nhận MQTT và kết quả dự báo.
+
+### Kết nối dữ liệu thật
+
+Sao chép [mẫu](node-red/.env.example) thành `node-red/.env` và điền các giá trị cần dùng. Với Node.js 24 trên Windows, dừng phiên Node-RED đang chạy và khởi động từ thư mục gốc repo bằng PowerShell để nạp biến môi trường.
+
+```powershell
+node --env-file=node-red/.env "$env:APPDATA\npm\node_modules\node-red\red.js"
+```
+
+- **Đăng nhập** dùng `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` của dự án Supabase bật Email Auth. Email đã xác nhận có trong `GARAGE_OPERATORS` mới gửi được lệnh. Các tài khoản khác chỉ xem dữ liệu và hỏi trợ lý. Phiên nằm trong bộ nhớ trang, cần đăng nhập lại khi tải lại trang hoặc token hết hạn.
+- **Cảm biến và điều khiển** cập nhật mỗi 5 giây. Sau 90 giây không có số đo mới, UI báo mất tín hiệu. Trạng thái quạt và barie là lệnh gần nhất trên MQTT. Việc bảo vệ API Dashboard không thay thế xác thực cho editor và broker. Chỉ dùng cấu hình mặc định trên máy cục bộ.
+- **Lịch sử** hiển thị số đo cuối mỗi phút trong 60 phút gần nhất. **Tải từ Supabase** đọc tối đa 1.000 bản ghi mới nhất trong giờ qua bằng `SUPABASE_SECRET_KEY`. Flow chưa tự ghi vào bảng.
+- **Dự báo** gửi `{"history":[...]}` tới `PREDICT_URL` khi đủ 12 khoảng 5 phút liên tiếp từ MQTT. Endpoint cần trả về mảng 6 số hoặc `{"predictions":[...]}`. Nút tải lịch sử chỉ cập nhật biểu đồ.
+- **Trợ lý** dùng `GEMINI_API_KEY` và `GEMINI_MODEL` (tên model, bỏ tiền tố `models/`). Khi người dùng hỏi, Node-RED gửi câu hỏi kèm số đo, lệnh gần nhất và dự báo cho Gemini.
+- **Nhật ký** giữ 50 kết quả gần nhất mỗi loại trong bộ nhớ. Sau khi có luồng gửi ntfy và Gmail lúc 22 giờ, nối `link out` đến **Kết quả gửi ntfy / Gmail** và truyền kết quả thật theo mẫu dưới đây. Giao diện chưa tự gửi thông báo.
+
+| msg.topic | msg.payload |
+|---|---|
+| `alerts` | `{"temp":39.2,"text":"Hầm xe quá nhiệt","sent":true}` |
+| `emails` | `{"day":"13/12/2026","text":"Nhiệt độ trung bình 31 °C","sent":false}` |
+
+## MQTT và Supabase
 
 | Topic | Bên gửi | Ví dụ payload |
 |---|---|---|

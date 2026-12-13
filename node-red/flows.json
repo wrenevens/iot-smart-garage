@@ -6,34 +6,10 @@
     "info": "Hiếu: đăng ký/đăng nhập Supabase, biểu đồ và điều khiển. Phú: hiển thị cảm biến và dự báo."
   },
   {
-    "id": "garage_dashboard_layout",
-    "type": "comment",
-    "z": "garage_dashboard",
-    "name": "Trang đăng nhập → Dashboard: cổng, hầm xe, lịch sử, dự báo, chatbot",
-    "info": "Nối dữ liệu thật của tab MQTT. Kiểm tra phiên trước khi gửi lệnh barie/quạt.",
-    "x": 310, "y": 80, "wires": []
-  },
-  {
     "id": "garage_services",
     "type": "tab",
     "label": "Dữ liệu và dịch vụ",
     "info": "Nơi ghép các luồng backend của nhóm."
-  },
-  {
-    "id": "garage_phu",
-    "type": "comment",
-    "z": "garage_services",
-    "name": "Phú: env → Supabase, cảnh báo ntfy, gọi API dự báo",
-    "info": "ID 6, 8, 12. Chỉ ghi topic parking/basement/env vào env_logs.",
-    "x": 270, "y": 80, "wires": []
-  },
-  {
-    "id": "garage_hieu",
-    "type": "comment",
-    "z": "garage_services",
-    "name": "Hiếu: truy vấn lịch sử, email 22 giờ, chatbot Gemini",
-    "info": "ID 7, 9, 10. Gửi kết quả về tab Dashboard.",
-    "x": 270, "y": 160, "wires": []
   },
   {
     "id": "parking_lab",
@@ -277,6 +253,436 @@
     "targetType": "full",
     "x": 430,
     "y": 400,
+    "wires": []
+  },
+  {
+    "id": "garage_base",
+    "type": "ui-base",
+    "name": "Bãi đậu xe thông minh",
+    "path": "/ui",
+    "appIcon": "",
+    "includeClientData": false,
+    "acceptsClientConfig": [],
+    "showPathInSidebar": false,
+    "headerContent": "none",
+    "navigationStyle": "none",
+    "titleBarStyle": "hidden",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 3,
+    "showDisconnectNotification": true,
+    "allowInstall": false
+  },
+  {
+    "id": "garage_theme",
+    "type": "ui-theme",
+    "name": "Garage • Xanh",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#007cb6",
+      "bgPage": "#eff5fa",
+      "groupBg": "#eff5fa",
+      "groupOutline": "#eff5fa"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "0px",
+      "groupGap": "0px",
+      "groupBorderRadius": "0px",
+      "widgetGap": "0px"
+    }
+  },
+  {
+    "id": "garage_page",
+    "type": "ui-page",
+    "name": "Bãi xe",
+    "ui": "garage_base",
+    "path": "/garage",
+    "icon": "car",
+    "layout": "grid",
+    "theme": "garage_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 12
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": true,
+    "disabled": false
+  },
+  {
+    "id": "garage_group",
+    "type": "ui-group",
+    "name": "Bảng điều khiển",
+    "page": "garage_page",
+    "width": "12",
+    "height": "1",
+    "order": 1,
+    "showTitle": false,
+    "className": "",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "garage_ui",
+    "type": "ui-template",
+    "z": "garage_dashboard",
+    "name": "Giao diện • /ui/garage",
+    "x": 170,
+    "y": 60,
+    "wires": [
+      []
+    ],
+    "group": "garage_group",
+    "order": 1,
+    "width": "12",
+    "height": "0",
+    "format": "<template>\n<div class=\"garage19\">\n<header><div class=\"shell bar\">\n <div class=\"brand\"><span class=\"park\">P</span><span>Bãi đậu xe thông minh</span></div>\n <nav v-if=\"inside\"><button v-for=\"(label,i) in ['Tổng quan','Nhật ký thông báo']\" :key=\"i\" :class=\"{chosen:page===i}\" @click=\"page=i\"><i aria-hidden=\"true\" :class=\"i?'mdi mdi-bell-outline':'mdi mdi-view-dashboard-outline'\"></i>{{ label }}</button></nav>\n <button v-if=\"inside\" class=\"exit\" @click=\"logout\" :title=\"demo?'Thoát xem thử':'Đăng xuất'\"><i aria-hidden=\"true\" class=\"mdi mdi-logout\"></i>{{demo?'Thoát xem thử':'Đăng xuất'}}</button>\n</div></header>\n<main v-if=\"!inside\" class=\"login\">\n <section class=\"art\">\n <svg viewBox=\"0 0 424 234\" role=\"img\" aria-label=\"Xe tại barie bãi đỗ\">\n <circle cx=\"211\" cy=\"119\" r=\"111\" fill=\"#dcf2fc\"/><path d=\"M25 189V95H88V67H138V131H271V55H322V103H395V189\" fill=\"#c6e7f7\"/>\n <path stroke=\"#effaff\" stroke-width=\"8\" stroke-dasharray=\"10 8\" d=\"M40 114h40M40 134h40M100 86h28M282 73h29M282 90h29M338 120h45M338 140h45\"/>\n <path d=\"M10 190H414\" stroke=\"#6a91aa\" stroke-width=\"3\"/><ellipse cx=\"207\" cy=\"196\" rx=\"156\" ry=\"9\" fill=\"#cbe1ee\"/>\n <rect x=\"61\" y=\"75\" width=\"7\" height=\"114\" fill=\"#41708e\"/><rect x=\"36\" y=\"36\" width=\"58\" height=\"58\" rx=\"10\" fill=\"#006ead\" stroke=\"white\" stroke-width=\"4\"/><text x=\"65\" y=\"81\" font-weight=\"800\" font-size=\"46\" fill=\"white\" text-anchor=\"middle\">P</text>\n <g fill=\"#173950\"><rect x=\"119\" y=\"162\" width=\"23\" height=\"31\" rx=\"6\"/><rect x=\"234\" y=\"162\" width=\"23\" height=\"31\" rx=\"6\"/></g>\n <path d=\"M115 143L131 105Q135 96 149 96H227Q241 96 245 105L261 143Q268 149 268 158V176Q268 183 259 183H117Q108 183 108 176V158Q108 149 115 143\" fill=\"#078ac9\"/>\n <path d=\"M127 136L141 107H235L249 136Z\" fill=\"#174b71\"/><path d=\"M159 107H179L153 136H133ZM191 107H199L173 136H165Z\" fill=\"#4383a6\"/>\n <path d=\"M118 151L154 156M258 151L222 156\" stroke=\"white\" stroke-width=\"9\" stroke-linecap=\"round\"/><rect x=\"155\" y=\"166\" width=\"66\" height=\"10\" rx=\"5\" fill=\"#154664\"/>\n <rect x=\"318\" y=\"121\" width=\"33\" height=\"69\" rx=\"5\" fill=\"#244967\"/><path d=\"M335 136L217 44\" stroke=\"white\" stroke-width=\"13\"/><path d=\"M335 136L217 44\" stroke=\"#ed6843\" stroke-width=\"13\" stroke-dasharray=\"20 16\"/><circle cx=\"335\" cy=\"136\" r=\"9\" fill=\"#123956\"/><circle cx=\"335\" cy=\"165\" r=\"6\" fill=\"#51e4ac\"/>\n </svg>\n <h1>Quản lý bãi xe</h1><p>Giám sát cổng vào, theo dõi nhiệt độ hầm xe<br>và điều khiển thiết bị từ xa.</p>\n </section>\n <form class=\"panel auth\" @submit.prevent=\"authenticate\">\n <h2>{{signup?'Tạo tài khoản':'Đăng nhập hệ thống'}}</h2>\n <div class=\"tabs\"><button type=\"button\" v-for=\"(label,i) in ['Đăng nhập','Đăng ký']\" :key=\"i\" :class=\"{active:signup===!!i}\" :disabled=\"busy\" @click=\"signup=!!i;notice='';password='';confirmPass=''\">{{label}}</button></div>\n <label>Email<input type=\"email\" v-model.trim=\"email\" placeholder=\"quanly@example.com\" autocomplete=\"username\" required></label>\n <label>Mật khẩu<input :type=\"show?'text':'password'\" v-model=\"password\" :autocomplete=\"signup?'new-password':'current-password'\" required minlength=\"6\" placeholder=\"Nhập mật khẩu\"></label>\n <label v-if=\"signup\">Xác nhận mật khẩu<input :type=\"show?'text':'password'\" v-model=\"confirmPass\" autocomplete=\"new-password\" required></label>\n <label class=\"check\"><input type=\"checkbox\" v-model=\"show\">Hiện mật khẩu</label>\n <p v-if=\"notice\" class=\"note\" role=\"status\">{{notice}}</p>\n <button class=\"primary wide\" :disabled=\"busy\">{{busy?'Đang xử lý…':signup?'Đăng ký tài khoản':'Đăng nhập'}}</button>\n <button type=\"button\" class=\"try\" :disabled=\"busy\" @click=\"preview\"><i aria-hidden=\"true\" class=\"mdi mdi-eye-outline\"></i>Xem thử với dữ liệu mẫu</button>\n </form>\n</main>\n<main v-else class=\"shell workspace\">\n <div class=\"sectionTitle\"><h1>{{page?'Nhật ký thông báo':'Tổng quan bãi xe'}}</h1>\n <div class=\"status\" :class=\"{online:!demo&&state.online&&!syncError,example:demo}\"><b></b>{{demo?'Dữ liệu mẫu':syncError?'Mất kết nối':state.online?'MQTT đã kết nối':'Đang chờ MQTT'}}</div>\n <span class=\"timestamp\">{{clock(now)}}</span></div>\n <div v-if=\"notice\" class=\"note\" role=\"status\">{{notice}} <button @click=\"notice=''\" aria-label=\"Đóng\">×</button></div>\n <div class=\"note\" v-if=\"syncError || (!demo&&!state.canControl)\" role=\"status\">{{syncError||'Tài khoản chỉ có quyền xem. Liên hệ quản trị viên để được cấp quyền điều khiển.'}}</div>\n <div v-if=\"!page\" class=\"grid19\">\n <section class=\"panel\" style=\"--tone:#098c82\">\n <h2><i aria-hidden=\"true\" class=\"mdi mdi-car-outline\"></i>Giám sát cổng vào</h2>\n <div class=\"body centered\">\n <div class=\"gauge big\">\n <svg viewBox=\"0 0 200 112\"><path d=\"M12 100 A88 88 0 0 1 188 100\"/><path class=\"fill\" pathLength=\"100\" :stroke-dasharray=\"arc(distance,200)\" d=\"M12 100 A88 88 0 0 1 188 100\"/></svg>\n <strong>{{fmt(distance)}} <small>cm</small></strong></div>\n <p>Khoảng cách xe đến cổng</p>\n <div class=\"badge\" :class=\"{good:entry&&entry.has_car}\"><i aria-hidden=\"true\" class=\"mdi mdi-car\"></i>{{entry?(entry.has_car?'Có xe đang chờ':'Cổng trống'):'Chờ tín hiệu cảm biến'}}</div>\n <small>HC-SR04 · {{updated(state.entry)}}</small>\n </div></section>\n <section class=\"panel\" style=\"--tone:#2466d5\"><h2><i aria-hidden=\"true\" class=\"mdi mdi-thermometer\"></i>Môi trường hầm xe</h2>\n <div class=\"body centered\">\n <div class=\"meters\"><div v-for=\"item in meters\" :key=\"item.label\">\n <div class=\"gauge\" :style=\"{'--tone':item.color}\"><svg viewBox=\"0 0 200 112\"><path d=\"M12 100 A88 88 0 0 1 188 100\"/><path class=\"fill\" pathLength=\"100\" :stroke-dasharray=\"arc(item.v,item.max)\" d=\"M12 100 A88 88 0 0 1 188 100\"/></svg><strong>{{fmt(item.v)}}<small>{{item.unit}}</small></strong></div>\n <p>{{item.label}}</p></div></div>\n <div class=\"badge\" :class=\"{hot:env&&env.temp>limit,good:env&&env.temp<=limit}\">{{env?(env.temp>limit?'Quá nhiệt':'Bình thường'):'Chờ số đo'}} · Ngưỡng {{limit}} °C</div>\n <small>DHT11 · {{updated(state.env)}}</small></div></section>\n <section class=\"panel\" style=\"--tone:#5b53c8\"><h2><i aria-hidden=\"true\" class=\"mdi mdi-tune-variant\"></i>Điều khiển thiết bị</h2>\n <div class=\"body controls\">\n <div class=\"line\"><h3><i aria-hidden=\"true\" class=\"mdi mdi-boom-gate\"></i>Barie</h3><small>{{state.gate?('Lệnh gần nhất: '+(state.gate==='OPEN'?'Mở':'Đóng')):'Chưa có lệnh'}}</small></div>\n <div class=\"buttons\"><button class=\"primary\" :disabled=\"locked\" @click=\"sendCmd('gate','OPEN')\"><i aria-hidden=\"true\" class=\"mdi mdi-arrow-up\"></i>Mở cổng</button><button class=\"secondary\" :disabled=\"locked\" @click=\"sendCmd('gate','CLOSE')\"><i aria-hidden=\"true\" class=\"mdi mdi-arrow-down\"></i>Đóng cổng</button></div>\n <div class=\"line fan\"><h3><i aria-hidden=\"true\" class=\"mdi mdi-fan\"></i>Quạt thông gió</h3>\n <button v-if=\"state.fan\" role=\"switch\" :aria-checked=\"state.fan==='ON'\" aria-label=\"Quạt thông gió\" :class=\"['toggle',{on:state.fan==='ON'}]\" :disabled=\"locked\" @click=\"sendCmd('fan',state.fan==='ON'?'OFF':'ON')\"><span></span>{{state.fan==='ON'?'Bật':'Tắt'}}</button>\n <div v-else class=\"buttons\"><button class=\"primary\" :disabled=\"locked\" @click=\"sendCmd('fan','ON')\">Bật</button><button class=\"secondary\" :disabled=\"locked\" @click=\"sendCmd('fan','OFF')\">Tắt</button></div></div>\n <small>{{demo?'Thao tác chỉ áp dụng cho bản xem thử.':'Hiển thị lệnh đã gửi, chưa có phản hồi từ thiết bị.'}}</small>\n </div></section>\n <section v-for=\"forecast in [false,true]\" :key=\"String(forecast)\" class=\"panel charts\" :style=\"{'--tone':forecast?'#18835d':'#0088c7'}\">\n <h2><i aria-hidden=\"true\" :class=\"forecast?'mdi mdi-chart-timeline-variant':'mdi mdi-chart-line'\"></i>{{forecast?'Dự báo 30 phút tới':'Lịch sử nhiệt độ'}}</h2>\n <div class=\"body\">\n <div v-if=\"forecast&&outlook\" class=\"line prediction\"><div><small>Phút 25–30</small><strong>{{fmt(outlook.values[5])}} °C</strong></div><div><small>{{trend}}</small><b :class=\"alarm?'danger':'safe'\">{{alarm?'Có thể quá nhiệt':'Trong ngưỡng'}}</b></div></div>\n <div v-else-if=\"!forecast\" class=\"line\"><span>60 phút gần nhất</span><button v-if=\"!demo\" class=\"historyBtn\" :disabled=\"busy\" @click=\"loadHistory\"><i aria-hidden=\"true\" class=\"mdi mdi-database-refresh-outline\"></i>Tải từ Supabase</button><small v-else>°C</small></div>\n <div v-if=\"history.length&&(!forecast||outlook)\" class=\"plot\">\n <svg viewBox=\"0 0 340 174\" role=\"img\" :aria-label=\"forecast?'Biểu đồ nhiệt độ dự báo':'Biểu đồ nhiệt độ đã đo'\">\n <g v-for=\"tick in ticks\" :key=\"tick\"><path :d=\"'M32 '+y(tick)+' H325'\" stroke=\"#e1e9f2\"/><text x=\"26\" :y=\"y(tick)+4\" text-anchor=\"end\">{{tick}}</text></g>\n <path :d=\"'M32 '+y(limit)+' H325'\" stroke=\"#de4345\" stroke-dasharray=\"5 4\"/><text x=\"324\" :y=\"y(limit)-5\" fill=\"#b42738\" text-anchor=\"end\">Ngưỡng {{limit}}°</text>\n <path :d=\"linePath(forecast)\" stroke=\"#058ac9\" stroke-width=\"2.6\" fill=\"none\"/>\n <circle v-for=\"p in history\" :key=\"p.at\" :cx=\"x(p.at,forecast)\" :cy=\"y(p.temp)\" r=\"2.4\" fill=\"#068aca\"><title>{{clock(p.at)}} · {{p.temp}} °C</title></circle>\n <g v-if=\"forecast&&outlook\"><path :d=\"'M'+x(origin,true)+' 17 V145'\" stroke=\"#89a8b7\" stroke-dasharray=\"2 3\"/><path :d=\"futurePath\" stroke=\"#168455\" stroke-width=\"2.6\" stroke-dasharray=\"5 3\" fill=\"none\"/><circle v-for=\"(v,i) in outlook.values\" :key=\"i\" :cx=\"x(outlook.at+300000*(i+1),true)\" :cy=\"y(v)\" r=\"3.2\" fill=\"#168455\"><title>+{{(i+1)*5}} phút · {{fmt(v)}} °C</title></circle></g>\n <text x=\"32\" y=\"168\">{{clock(origin-3600000).slice(0,5)}}</text><text :x=\"forecast?x(origin,true):176\" y=\"168\" text-anchor=\"middle\">{{forecast?'Hiện tại':clock(origin-1800000).slice(0,5)}}</text><text x=\"325\" y=\"168\" text-anchor=\"end\">{{forecast?'+30 phút':clock(origin).slice(0,5)}}</text>\n </svg></div>\n <div v-else class=\"empty\"><i aria-hidden=\"true\" class=\"mdi mdi-chart-line\"></i>{{forecast?(state.forecastInfo||'Chờ 12 khoảng đo liên tiếp, mỗi khoảng 5 phút.'):'Chưa có số đo trong giờ qua.'}}</div>\n <div v-if=\"!forecast&&history.length\" class=\"stats\"><div v-for=\"s in stats\" :key=\"s.label\"><small>{{s.label}}</small><b>{{fmt(s.value)}}°</b></div></div>\n <div v-if=\"forecast&&outlook\" class=\"legend\"><span>● Đã đo</span><span>● Dự báo Ridge</span></div>\n </div></section>\n <section class=\"panel assistant19\" style=\"--tone:#6e50ba\"><h2><i aria-hidden=\"true\" class=\"mdi mdi-message-text-outline\"></i>Trợ lý bãi xe <small>{{demo?'Mẫu':'Gemini'}}</small></h2>\n <div class=\"dialog\" ref=\"conversation\" aria-live=\"polite\"><div v-for=\"(m,i) in chat\" :key=\"i\" :class=\"['bubble',{mine:m.mine}]\">{{m.text}}</div><button v-if=\"chat.length===1\" @click=\"ask('Tình trạng cổng và hầm xe hiện tại?')\">Tình trạng cổng và hầm xe hiện tại?</button><div v-if=\"thinking\" class=\"bubble\">Đang trả lời…</div></div>\n <form class=\"compose\" @submit.prevent=\"ask(question)\"><input v-model=\"question\" aria-label=\"Câu hỏi\" placeholder=\"Hỏi về bãi xe…\" maxlength=\"500\"><button class=\"primary\" :disabled=\"thinking||!question.trim()\" aria-label=\"Gửi\"><i aria-hidden=\"true\" class=\"mdi mdi-send\"></i></button></form>\n </section></div>\n <div v-else class=\"loggrid\"><section v-for=\"kind in ['alerts','emails']\" :key=\"kind\" class=\"panel\" :style=\"{'--tone':kind==='alerts'?'#cf444e':'#2768c5'}\"><h2><i aria-hidden=\"true\" :class=\"kind==='alerts'?'mdi mdi-bell-alert-outline':'mdi mdi-email-outline'\"></i>{{kind==='alerts'?'Cảnh báo khẩn cấp':'Báo cáo email'}} <small>{{kind==='alerts'?'ntfy':'22:00 · Gmail'}}</small></h2>\n <div class=\"scroll\"><table><thead><tr><th>Thời gian</th><th>{{kind==='alerts'?'Nhiệt độ':'Ngày báo cáo'}}</th><th>Nội dung</th><th>Trạng thái</th></tr></thead>\n <tbody><tr v-for=\"(row,i) in state[kind]\" :key=\"i\"><td>{{stamp(row.at)}}</td><td>{{kind==='alerts'?fmt(row.temp)+' °C':row.day}}</td><td>{{row.text}}</td><td><b :class=\"row.sent?'safe':'danger'\">{{row.sent?'Đã gửi':'Gửi lỗi'}}</b></td></tr></tbody></table></div>\n <p v-if=\"!state[kind].length\" class=\"empty\">Chưa có nhật ký gửi.</p></section></div>\n</main>\n</div>\n</template>\n<script>\nexport default {\n data(){\n  return {inside:false,demo:false,page:0,signup:false,email:'',password:'',confirmPass:'',show:false,busy:false,notice:'',now:Date.now(),limit:38,state:{},chat:[],question:'',thinking:false,token:'',session:0,timer:null,poll:null,syncError:'',loading:false}\n },\n computed:{\n  locked(){return this.busy || (!this.demo && (!this.state.online || !this.state.canControl || !!this.syncError))},\n  entry(){return this.fresh(this.state.entry)},\n  distance(){return this.entry?.distance},\n  env(){return this.fresh(this.state.env)},\n  meters(){return [{label:'Nhiệt độ',v:this.env?.temp,color:'#e87921',max:60,unit:'°C'},{label:'Độ ẩm',v:this.env?.hum,color:'#3474dd',max:100,unit:'%'}]},\n  origin(){return this.demo?this.state.env.at:this.now},\n  history(){return (this.state.history||[]).filter(p=>p.at>=this.origin-3600000)},\n  outlook(){let p=this.state.forecast;return p&&this.origin-p.at<600000&&this.history.length?p:null},\n  trend(){const diff=this.outlook.values[5]-this.history.at(-1).temp;return Math.abs(diff)<0.1?'Ổn định':(diff>0?'Tăng ':'Giảm ')+this.fmt(Math.abs(diff))+' °C'},\n  alarm(){return this.outlook.values.some(v=>v>this.limit)},\n  ticks(){\n   const values=[...this.history.map(p=>p.temp),...(this.outlook?.values||[]),this.limit]\n   const low=Math.floor(Math.min(...values))-1,step=Math.max(1,Math.ceil((Math.max(...values)+1-low)/4))\n   return Array.from({length:5},(_,i)=>low+i*step)\n  },\n  stats(){\n   const a=this.history.map(p=>p.temp)\n   return [{label:'Thấp nhất',value:Math.min(...a)},{label:'Trung bình',value:a.reduce((s,v)=>s+v,0)/a.length},{label:'Cao nhất',value:Math.max(...a)}]\n  },\n  futurePath(){const p=this.history.at(-1);return 'M'+this.x(p.at,true)+' '+this.y(p.temp)+this.outlook.values.map((v,i)=>' L'+this.x(this.outlook.at+(i+1)*300000,true)+' '+this.y(v)).join('')}\n },\n mounted(){this.timer=setInterval(()=>{this.now=Date.now()},1000)},\n unmounted(){clearInterval(this.timer);this.logout()},\n methods:{\n  clock(t){return new Date(t).toLocaleTimeString('vi-VN',{hour12:false})},\n  stamp(t){return this.clock(t)+' · '+new Date(t).toLocaleDateString('vi-VN')},\n  fresh(p){return p&&(this.demo||this.now-p.at<90000)?p:null},\n  updated(p){return p?(this.fresh(p)?'Cập nhật ':'Mất tín hiệu từ ')+this.clock(p.at):'Chưa có dữ liệu'},\n  fmt(v){return Number.isFinite(v)?v.toFixed(1).replace('.',','):'—'},\n  arc(v,max){return Math.min(100,Math.max(0,(v||0)*100/max))+' 100'},\n  x(t,f){return 32+293*(t-this.origin+3600000)/(f?5400000:3600000)},\n  y(v){return 145-126*(v-this.ticks[0])/(this.ticks[4]-this.ticks[0])},\n  linePath(f){return this.history.map((p,i)=>(i?'L':'M')+this.x(p.at,f)+' '+this.y(p.temp)).join(' ')},\n  async api(action,body={}){\n   const session=this.session\n   let res,data\n   try{\n    res=await fetch('/garage-api/'+action,{method:'POST',headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)})\n    data=await res.json()\n   }catch{throw Error('Không kết nối được dịch vụ Node-RED. Hãy kiểm tra lại flow.')}\n   if(session!==this.session)throw Error('Phiên đã đóng')\n   if(!res.ok){\n    if(res.status===401&&this.inside){this.logout();this.notice='Phiên hết hạn. Vui lòng đăng nhập lại.'}\n    throw Error(data.error||'Không thể hoàn thành yêu cầu.')\n   }\n   return data\n  },\n  async authenticate(){\n   if(this.busy)return\n   this.notice=''\n   if(this.signup&&this.password!==this.confirmPass){this.notice='Mật khẩu xác nhận chưa khớp.';return}\n   this.busy=true\n   try{\n    const result=await this.api(this.signup?'signup':'login',{email:this.email,password:this.password})\n    this.password=this.confirmPass='';this.show=false\n    if(!result.token){this.signup=false;this.notice='Kiểm tra email để xác nhận tài khoản rồi đăng nhập.';return}\n    this.token=result.token\n    const state=await this.api('state')\n    this.start(state,false)\n    this.poll=setInterval(()=>this.refresh(),5000)\n   }catch(e){this.token='';this.notice=e.message}finally{this.busy=false}\n  },\n  async refresh(){\n   if(this.loading||!this.inside||this.demo)return\n   const session=this.session\n   this.loading=true\n   try{const s=await this.api('state');this.state=s;this.syncError=''}\n   catch(e){if(session===this.session)this.syncError=e.message}\n   finally{this.loading=false}\n  },\n  start(state,demo){\n   this.now=Date.now();this.state=state;this.demo=demo;this.page=0;this.inside=true;this.notice='';this.signup=false;this.show=false;this.password=this.confirmPass=''\n   this.chat=[{text:demo?'Đây là bản xem thử. Bạn có thể hỏi về nhiệt độ, dự báo hoặc cổng vào.':'Chào bạn! Bạn muốn biết gì về tình hình bãi xe?'}]\n  },\n  preview(){\n   const at=Date.now(), day=n=>{const d=new Date(at);d.setDate(d.getDate()-n);return d}\n   const history=[28.8,29.3,29.1,30.2,30.6,30.1,30.9,31.7,31.4,32.5,32.7,32.2,32.8].map((temp,i)=>({temp,at:at-(12-i)*300000}))\n   this.start({entry:{at,distance:42.5,has_car:true},env:{at,temp:32.8,hum:65},history,forecast:{at,values:[33.1,33.5,33.6,34.2,34.9,35.4]},gate:'CLOSE',fan:'ON',\n    alerts:[39.2,38.6,40.1].map((temp,i)=>({at:at-7200000-i*86400000,temp,text:'Hầm xe vượt ngưỡng 38 °C',sent:i!==1})),\n    emails:[1,2,3].map(i=>({at:day(i).setHours(22,0,0,0),day:day(i).toLocaleDateString('vi-VN'),text:'Thấp nhất 25,5 °C · Cao nhất '+(38+i)+',1 °C · Trung bình 32 °C · Độ ẩm 68% · Vượt ngưỡng '+i+' lần',sent:true}))},true)\n  },\n  logout(){\n   this.session++;clearInterval(this.poll);this.inside=this.demo=this.busy=this.thinking=false;this.state={};this.chat=[];this.question=this.token=this.notice=this.syncError=this.password=this.confirmPass='';this.email=''\n  },\n  async loadHistory(){\n   if(this.busy||this.demo)return\n   const session=this.session\n   this.busy=true\n   try{\n    const result=await this.api('history')\n    this.state.history=result.history\n    this.notice=result.count?'Đã gộp '+result.count+' số đo từ Supabase với dữ liệu MQTT trong giờ qua.':'Supabase chưa có số đo trong giờ qua.'\n   }catch(e){if(session===this.session)this.notice=e.message}\n   finally{if(session===this.session)this.busy=false}\n  },\n  async sendCmd(device,value){\n   if(this.locked)return\n   if(this.demo){this.state[device]=value;return}\n   const session=this.session\n   this.busy=true\n   try{\n    await this.api('command',{device,value})\n    this.notice='Đã chuyển lệnh '+value+' cho MQTT. Thiết bị chưa xác nhận.'\n   }catch(e){if(session===this.session)this.notice=e.message}\n   finally{if(session===this.session)this.busy=false}\n  },\n  scrollChat(){this.$nextTick(()=>{const box=this.$refs.conversation;if(box)box.scrollTop=box.scrollHeight})},\n  async ask(q){\n   q=q.trim()\n   if(!q||this.thinking)return\n   const session=this.session\n   this.chat.push({mine:true,text:q});this.thinking=true;this.question='';this.scrollChat()\n   let text\n   try{\n    if(this.demo){\n     text='Theo dữ liệu mẫu, có xe chờ cách cổng 42,5 cm. Hầm xe 32,8 °C, độ ẩm 65%. Dự báo 35,4 °C sau 30 phút, dưới ngưỡng 38 °C. Lệnh quạt gần nhất là '+this.state.fan+'.'\n    }else{text=(await this.api('chat',{question:q})).answer}\n   }catch(e){text=e.message}\n   if(session===this.session){this.chat.push({text});this.thinking=false;this.scrollChat()}\n  }\n }\n}\n</script>\n<style>\n.garage19{position:fixed;inset:0;overflow:auto;z-index:1005;background:#f0f5fa;color:#183853;font:14px/1.45 \"Segoe UI\",Arial,sans-serif;--blue:#037bb9;--muted:#58718a}\n.garage19 *{box-sizing:border-box}\n.garage19 h1,.garage19 h2,.garage19 h3,.garage19 p{margin:0}\n.garage19 button,.garage19 input{font:inherit;color:inherit}\n.garage19 button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border:none;border-radius:9px;font-weight:600;padding:10px 15px;transition:.15s}\n.garage19 button:hover:not(:disabled){filter:brightness(.94);box-shadow:0 2px 6px #1136531a}\n.garage19 button:disabled{opacity:.55;cursor:default}\n.garage19 input:not([type=checkbox]){width:100%;border:1px solid #ccdae5;padding:12px 14px;border-radius:9px;background:white;font-weight:400;min-width:0}\n.garage19 input:focus,.garage19 button:focus-visible{outline:3px solid #73c3f0;outline-offset:1px}\n.garage19 .mdi{font-size:20px;line-height:1}\n.garage19 .shell{width:min(1460px,94%);margin:auto}\n.garage19 header{background:linear-gradient(107deg,#056ea8,#0289c5);color:#fff;box-shadow:0 2px 9px #1754861f}\n.garage19 .bar,.garage19 .brand,.garage19 nav,.garage19 .line,.garage19 h2,.garage19 h3,.garage19 .check,.garage19 .try,.garage19 .status,.garage19 .sectionTitle,.garage19 .badge,.garage19 .legend,.garage19 .buttons,.garage19 .compose,.garage19 .tabs,.garage19 .meters,.garage19 .stats,.garage19 .toggle{display:flex;align-items:center;gap:10px}\n.garage19 .bar{min-height:68px;justify-content:space-between}\n.garage19 .brand{font-weight:700;font-size:20px}\n.garage19 .park{display:grid;place-items:center;font:bold 22px Arial;background:white;color:#0679b6;border-radius:8px;width:35px;height:35px}\n.garage19 nav button,.garage19 .exit{color:#fff;background:transparent}\n.garage19 nav .chosen{background:#ffffff30}\n.garage19 .exit{border:1px solid #ffffff75;padding:8px 12px}\n.garage19 .primary{background:var(--blue);color:#fff}\n.garage19 .secondary,.garage19 .try{background:#e7f4fc;color:#00669f}\n.garage19 .login{display:grid;grid-template-columns:1fr 425px;gap:8%;width:min(970px,92%);margin:auto;min-height:calc(100% - 68px);align-items:center;padding:36px 0}\n.garage19 .art{text-align:center}\n.garage19 .art svg{width:100%;max-width:435px}\n.garage19 .art h1{font-size:32px;margin:10px 0}\n.garage19 .art p{font-size:17px;color:var(--muted)}\n.garage19 .panel{background:white;border-radius:15px;border:1px solid #dfE8f1;box-shadow:0 4px 14px #2b537409;border-top:4px solid var(--tone,var(--blue));overflow:hidden;min-width:0;display:flex;flex-direction:column}\n.garage19 .auth{padding:30px;gap:17px;box-shadow:0 12px 32px #14497512}\n.garage19 .auth h2{font-size:23px;padding:0;border:none;justify-content:center}\n.garage19 .tabs{padding:4px;border-radius:11px;background:#eef4f9}\n.garage19 .tabs button{flex:1;color:var(--muted);background:transparent}\n.garage19 .tabs .active{color:var(--blue);background:white;box-shadow:0 1px 5px #24465f20}\n.garage19 .auth label{font-weight:600}\n.garage19 .auth input:not([type=checkbox]){margin-top:6px}\n.garage19 .auth .check{font-weight:400;cursor:pointer}\n.garage19 .check input{width:16px;height:16px;accent-color:var(--blue)}\n.garage19 .auth .wide,.garage19 .try{width:100%;padding:12px}\n.garage19 .note{background:#fff4d9;color:#795218;border-radius:9px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between}\n.garage19 .note button{padding:0 5px}\n.garage19 .workspace{padding-bottom:28px}\n.garage19 .workspace .note{margin-bottom:16px}\n.garage19 .sectionTitle{padding:20px 0;gap:16px}\n.garage19 h1{font-size:24px;font-weight:700}\n.garage19 .status,.garage19 .badge{border-radius:24px;font-weight:600;padding:6px 12px;font-size:13px;background:#edf2f7;color:#53697c}\n.garage19 .status b{width:8px;height:8px;border-radius:50%;background:currentColor}\n.garage19 .example{background:#fff0cf;color:#8c5701}\n.garage19 .online,.garage19 .good{background:#e0f6ee;color:#087358}\n.garage19 .hot{background:#ffebeb;color:#ac243c}\n.garage19 .timestamp{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}\n.garage19 .grid19,.garage19 .loggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}\n.garage19 .loggrid{grid-template-columns:1fr 1fr}\n.garage19 h2{font-size:17px;border-bottom:1px solid #e6edf3;padding:14px 19px}\n.garage19 h2 .mdi{color:var(--tone);font-size:23px}\n.garage19 h2 small{margin-left:auto;font-weight:500}\n.garage19 h3{font-size:16px}\n.garage19 small{font-size:13px;color:var(--muted)}\n.garage19 .body{padding:17px 20px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px}\n.garage19 .centered{align-items:center;text-align:center;color:var(--muted)}\n.garage19 .meters{gap:14px;width:100%;flex:1;justify-content:center}\n.garage19 .meters>div{width:48%;max-width:175px}\n.garage19 .gauge{position:relative;width:100%;margin:auto}\n.garage19 .big{max-width:182px}\n.garage19 .gauge svg,.garage19 .plot svg{display:block;width:100%}\n.garage19 .gauge path{fill:none;stroke:#e7eff5;stroke-width:18;stroke-linecap:round}\n.garage19 .gauge .fill{stroke:var(--tone);transition:stroke-dasharray .4s}\n.garage19 .gauge strong{color:#193951;position:absolute;bottom:3%;left:0;right:0;font-size:clamp(19px,2vw,31px)}\n.garage19 .big strong{font-size:32px}\n.garage19 .gauge small{font-size:15px;margin-left:2px}\n.garage19 .line,.garage19 .stats{justify-content:space-between}\n.garage19 .buttons button{flex:1;padding:11px 7px}\n.garage19 .fan{border-top:1px solid #e2ebf2;padding-top:16px}\n.garage19 .toggle{padding:0;min-width:83px;font-size:14px}\n.garage19 .toggle span{width:46px;border-radius:23px;background:#93a8b9;padding:3px}\n.garage19 .toggle span:before{content:\"\";display:block;border-radius:50%;width:20px;height:20px;background:#fff;transition:.2s}\n.garage19 .on span{background:#08866e}\n.garage19 .on span:before{transform:translateX(20px)}\n.garage19 .charts .body{gap:5px}\n.garage19 .plot{margin:auto 0}\n.garage19 .plot svg{max-height:200px}\n.garage19 .plot text{font-size:11px;fill:#577089}\n.garage19 .plot text[fill]{fill:#aa2538}\n.garage19 .stats{border-top:1px solid #e8eef4;padding-top:8px}\n.garage19 .stats div{text-align:center;flex:1}\n.garage19 .stats b,.garage19 .prediction b,.garage19 .prediction strong{display:block;font-size:16px}\n.garage19 .prediction div:last-child{text-align:right}\n.garage19 .prediction strong{font-size:23px;color:#137152}\n.garage19 .safe,.garage19 .legend span+span{color:#087451}\n.garage19 .danger{color:#b92d46}\n.garage19 .legend{justify-content:center;color:#0274aa;font-size:13px;gap:22px}\n.garage19 .empty{min-height:166px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--muted);padding:20px;text-align:center;gap:10px;margin:auto}\n.garage19 .empty .mdi{font-size:42px}\n.garage19 .dialog{flex:1 1 220px;padding:18px;overflow:auto}\n.garage19 .bubble{white-space:pre-line;overflow-wrap:anywhere;max-width:94%;width:fit-content;margin-bottom:12px;background:#f1f3fb;padding:12px 15px;border-radius:3px 14px 14px}\n.garage19 .mine{margin-left:auto;background:var(--blue);color:white;border-radius:14px 3px 14px 14px}\n.garage19 .dialog button{font-size:13px;padding:9px 11px;color:#56429b;border:1px solid #d3cef1;background:#faf9ff;border-radius:17px;text-align:left}\n.garage19 .compose{padding:14px;border-top:1px solid #e2ebf2}\n.garage19 .compose button{height:44px}\n.garage19 .scroll{overflow:auto}\n.garage19 table{border-collapse:collapse;width:100%;text-align:left;min-width:560px}\n.garage19 th,.garage19 td{padding:13px 15px;border-bottom:1px solid #e7edf2;font-size:13px;overflow-wrap:anywhere}\n.garage19 th{background:#f6f9fd;color:var(--muted);white-space:nowrap}\n.garage19 td b{white-space:nowrap}\n@media(max-width:1150px){\n.garage19 .grid19{grid-template-columns:repeat(2,minmax(0,1fr))}\n.garage19 .loggrid{grid-template-columns:minmax(0,1fr)}\n.garage19 .brand{font-size:17px}\n.garage19 nav button{padding:9px}\n}\n@media(max-width:850px){\n.garage19 .bar{flex-wrap:wrap;padding:12px 0}\n.garage19 nav{order:3;width:100%;justify-content:center}\n.garage19 .login{grid-template-columns:1fr;max-width:435px}\n.garage19 .art{display:none}\n.garage19 .grid19{gap:12px}\n.garage19 .body{padding:14px}\n.garage19 .line{flex-wrap:wrap}\n}\n@media(max-width:720px){\n.garage19 .grid19{grid-template-columns:minmax(0,1fr)}\n.garage19 .shell{width:94%}\n.garage19 .brand{font-size:15px;gap:7px}\n.garage19 .exit,.garage19 nav button{font-size:13px;padding:8px 6px}\n.garage19 .exit .mdi,.garage19 .timestamp{display:none}\n.garage19 h1{font-size:19px}\n.garage19 .sectionTitle{gap:7px;flex-wrap:wrap;padding:14px 0}\n.garage19 .status{font-size:12px;padding:5px 9px}\n.garage19 .gauge strong{font-size:25px}\n.garage19 .auth{padding:22px}\n.garage19 h2{font-size:16px;padding:14px}\n}\n.garage19 .historyBtn{padding:4px 7px;background:#e7f4fc;color:#00669f;font-size:13px}\n.garage19 .historyBtn .mdi{font-size:16px}\n@media(max-width:400px){\n.garage19 .bar{gap:6px}\n.garage19 .brand{gap:6px;font-size:14px}\n.garage19 .park{width:28px;height:28px;font-size:19px}\n.garage19 nav{gap:3px}\n.garage19 nav button{font-size:12px}\n}\n\n</style>",
+    "templateScope": "local",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "className": ""
+  },
+  {
+    "id": "garage_api",
+    "type": "http in",
+    "z": "garage_dashboard",
+    "name": "POST /garage-api/:action",
+    "x": 155,
+    "y": 160,
+    "wires": [
+      [
+        "garage_auth"
+      ]
+    ],
+    "url": "/garage-api/:action",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "garage_auth",
+    "type": "function",
+    "z": "garage_dashboard",
+    "name": "Kiểm tra yêu cầu",
+    "x": 400,
+    "y": 160,
+    "wires": [
+      [
+        "garage_supabase"
+      ],
+      [
+        "garage_response"
+      ]
+    ],
+    "outputs": 2,
+    "func": "const action=msg.req.params.action\n const root=String(env.get('SUPABASE_URL')||'').replace(/\\/+$/,'')\n const key=env.get('SUPABASE_PUBLISHABLE_KEY')\n const input=msg.payload||{}\n function reject(status,error){\n  msg.statusCode=status; msg.payload={error}\n  msg.headers={'cache-control':'no-store'}\n  return [null,msg]\n }\n if(!['login','signup','state','command','chat','history'].includes(action))return reject(404,'Không có chức năng này.')\n if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(root)||!key)return reject(503,'Chưa cấu hình Supabase Auth. Bạn có thể chọn xem thử với dữ liệu mẫu.')\n msg.method='GET'\n msg.url=root+'/auth/v1/user'\n msg.headers={apikey:key,'content-type':'application/json'}\n msg.requestTimeout=8000\n msg.action=action\n if(action==='login'||action==='signup'){\n  if(typeof input.email!=='string'||typeof input.password!=='string'||input.password.length<6||input.password.length>512||input.email.length>320)return reject(400,'Kiểm tra email và mật khẩu.')\n  msg.method='POST'\n  msg.url=root+'/auth/v1/'+(action==='login'?'token?grant_type=password':'signup')\n  msg.payload={email:input.email,password:input.password}\n }else{\n  const auth=msg.req.headers.authorization||''\n  if(!/^Bearer [\\w.-]+$/.test(auth))return reject(401,'Cần đăng nhập.')\n  msg.headers.authorization=auth\n  msg.input={device:input.device,value:input.value,question:input.question}\n  delete msg.payload\n }\n return [msg,null]",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_supabase",
+    "type": "http request",
+    "z": "garage_dashboard",
+    "name": "Supabase Auth",
+    "x": 620,
+    "y": 160,
+    "wires": [
+      [
+        "garage_dispatch"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "garage_dispatch",
+    "type": "function",
+    "z": "garage_dashboard",
+    "name": "Phân quyền và xử lý",
+    "x": 860,
+    "y": 160,
+    "wires": [
+      [
+        "garage_response"
+      ],
+      [
+        "garage_cmd"
+      ],
+      [
+        "garage_chat"
+      ],
+      [
+        "garage_db"
+      ]
+    ],
+    "outputs": 4,
+    "func": "function reply(code,payload){\n  msg.statusCode=code\n  msg.headers={'cache-control':'no-store'}\n  msg.payload=payload\n  return [msg,null,null,null]\n }\n const auth=msg.payload\n if(msg.statusCode===429)return reply(429,{error:'Quá nhiều yêu cầu. Vui lòng thử lại sau.'})\n if(!Number.isInteger(msg.statusCode)||msg.statusCode>=500)return reply(502,{error:'Không kết nối được Supabase.'})\n if(msg.action==='login'||msg.action==='signup'){\n  if(msg.statusCode>=300)return reply(400,{error:msg.action==='login'?'Kiểm tra email, mật khẩu và xác nhận email.':'Đăng ký chưa thành công. Kiểm tra email và yêu cầu mật khẩu.'})\n  if(auth?.access_token)return reply(200,{token:auth.access_token})\n  return msg.action==='signup'&&auth?.id?reply(200,{verify:true}):reply(502,{error:'Không nhận được phiên đăng nhập.'})\n }\n if(msg.statusCode!==200||!auth?.id||!auth.email)return reply(401,{error:'Phiên đăng nhập không hợp lệ.'})\n const canControl=!!auth.email_confirmed_at&&String(env.get('GARAGE_OPERATORS')||'').toLowerCase().split(',').map(v=>v.trim()).includes(auth.email.toLowerCase())\n const state=global.get('garage19')||{}\n const data={history:[],alerts:[],emails:[],online:false,...state,canControl}\n if(msg.action==='state')return reply(200,data)\n const {device,value,question}=msg.input\n if(msg.action==='command'){\n  if(!canControl)return reply(403,{error:'Cần tài khoản vận hành đã xác nhận email.'})\n  if(!state.online)return reply(503,{error:'MQTT chưa kết nối.'})\n  const gate=device==='gate'&&['OPEN','CLOSE'].includes(value)\n  const fan=device==='fan'&&['ON','OFF'].includes(value)\n  if(!gate&&!fan)return reply(400,{error:'Lệnh không hợp lệ.'})\n  const out=reply(202,{accepted:true})\n  out[1]={topic:gate?'parking/entry/gate':'parking/basement/fan',payload:JSON.stringify({[device]:value})}\n  return out\n }\n if(msg.action==='history'){\n  const secret=env.get('SUPABASE_SECRET_KEY')\n  if(!secret)return reply(503,{error:'Chưa cấu hình SUPABASE_SECRET_KEY để đọc env_logs.'})\n  msg.method='GET'\n  const from=new Date(Date.now()-3600000).toISOString()\n  msg.url=String(env.get('SUPABASE_URL')).replace(/\\/+$/,'')+'/rest/v1/env_logs?select=created_at,temp&order=created_at.desc&limit=1000&created_at=gte.'+encodeURIComponent(from)\n  msg.headers={apikey:secret}\n  if(secret.startsWith('eyJ'))msg.headers.authorization='Bearer '+secret\n  delete msg.statusCode\n  delete msg.payload\n  return [null,null,null,msg]\n }\n const key=env.get('GEMINI_API_KEY'),model=env.get('GEMINI_MODEL')\n if(!key||!model||!/^[\\w.-]+$/.test(model))return reply(503,{error:'Chưa cấu hình GEMINI_API_KEY và GEMINI_MODEL trong Node-RED.'})\n if(typeof question!=='string'||!question.trim()||question.length>500)return reply(400,{error:'Câu hỏi không hợp lệ.'})\n const now=Date.now()\n const contextData={env:now-state.env?.at<90000?state.env:null,entry:now-state.entry?.at<90000?state.entry:null,forecast:now-state.forecast?.at<600000?state.forecast:null,fanCommand:state.fan,gateCommand:state.gate,history:data.history.filter(p=>now-p.at<3600000)}\n msg.url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent'\n msg.method='POST'\n msg.requestTimeout=15000\n delete msg.statusCode\n msg.headers={'content-type':'application/json','x-goog-api-key':key}\n msg.payload={system_instruction:{parts:[{text:'Bạn là trợ lý bãi xe. Trả lời ngắn bằng tiếng Việt dựa vào số liệu kèm theo. Không điều khiển thiết bị. Lệnh không xác nhận trạng thái thực. Ngưỡng quá nhiệt >38°C. Dự báo mỗi 5 phút. Nêu rõ dữ liệu thiếu. '+JSON.stringify(contextData)}]},contents:[{parts:[{text:question}]}]}\n return [null,null,msg]",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_response",
+    "type": "http response",
+    "z": "garage_dashboard",
+    "name": "Trả về trình duyệt",
+    "x": 830,
+    "y": 400,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "garage_cmd",
+    "type": "mqtt out",
+    "z": "garage_dashboard",
+    "name": "Điều khiển barie / quạt",
+    "x": 1110,
+    "y": 100,
+    "wires": [],
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "broker": "parking_broker"
+  },
+  {
+    "id": "garage_chat",
+    "type": "http request",
+    "z": "garage_dashboard",
+    "name": "Gemini",
+    "x": 1070,
+    "y": 240,
+    "wires": [
+      [
+        "garage_answer"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "garage_answer",
+    "type": "function",
+    "z": "garage_dashboard",
+    "name": "Lấy câu trả lời",
+    "x": 1070,
+    "y": 320,
+    "wires": [
+      [
+        "garage_response"
+      ]
+    ],
+    "outputs": 1,
+    "func": "const answer=msg.payload?.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')\n msg.headers={'cache-control':'no-store'}\n msg.statusCode=answer?200:502\n msg.payload=answer?{answer}:{error:'Gemini chưa phản hồi. Kiểm tra cấu hình model và API key.'}\n return msg",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_db",
+    "type": "http request",
+    "z": "garage_dashboard",
+    "name": "Đọc env_logs",
+    "x": 590,
+    "y": 250,
+    "wires": [
+      [
+        "garage_rows"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "garage_rows",
+    "type": "function",
+    "z": "garage_dashboard",
+    "name": "Gộp lịch sử",
+    "x": 590,
+    "y": 330,
+    "wires": [
+      [
+        "garage_response"
+      ]
+    ],
+    "outputs": 1,
+    "func": "msg.headers={'cache-control':'no-store'}\n if(msg.statusCode!==200||!Array.isArray(msg.payload)){\n  msg.statusCode=502\n  msg.payload={error:'Không đọc được env_logs. Kiểm tra bảng và khóa backend.'}\n  return msg\n }\n const state=global.get('garage19')||{},minutes=new Map(),now=Date.now()\n function add(at,temp){\n  if(Number.isFinite(temp)&&at>now-3600000&&at<=now){\n   const key=Math.floor(at/60000)\n   if(!minutes.has(key)||minutes.get(key).at<at)minutes.set(key,{at,temp})\n  }\n }\n for(const row of msg.payload)add(Date.parse(row.created_at),row.temp)\n for(const p of state.history||[])add(p.at,p.temp)\n state.history=[...minutes.values()].sort((a,b)=>a.at-b.at)\n global.set('garage19',state)\n msg.payload={history:state.history,count:msg.payload.length}\n return msg",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_label",
+    "type": "comment",
+    "z": "garage_dashboard",
+    "name": "Xem thử dùng dữ liệu trong trình duyệt. Lệnh thật cần email trong GARAGE_OPERATORS.",
+    "x": 650,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "garage_status",
+    "type": "status",
+    "z": "garage_services",
+    "name": "Trạng thái MQTT",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "garage_collect"
+      ]
+    ],
+    "scope": [
+      "garage_mqtt"
+    ]
+  },
+  {
+    "id": "garage_mqtt",
+    "type": "mqtt in",
+    "z": "garage_services",
+    "name": "Dữ liệu bãi xe",
+    "x": 150,
+    "y": 180,
+    "wires": [
+      [
+        "garage_collect"
+      ]
+    ],
+    "topic": "parking/#",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "parking_broker",
+    "rap": true,
+    "rh": 0,
+    "nl": false,
+    "inputs": 0
+  },
+  {
+    "id": "garage_collect",
+    "type": "function",
+    "z": "garage_services",
+    "name": "Cảm biến • lịch sử • 12 trung vị",
+    "x": 460,
+    "y": 180,
+    "wires": [
+      [
+        "garage_ridge"
+      ]
+    ],
+    "outputs": 1,
+    "func": "const s=global.get('garage19')||{}\n const p=msg.payload,at=Date.now(),minute=60000,step=5*minute\n if(msg.status){\n  s.online=msg.status.fill==='green'\n }else if(msg.topic==='parking/entry/distance'&&Number.isFinite(p?.distance)&&p.distance>=0&&typeof p.has_car==='boolean'){\n  s.entry={at,distance:p.distance,has_car:p.has_car}\n }else if(msg.topic==='parking/basement/fan'&&['ON','OFF'].includes(p?.fan)){\n  s.fan=p.fan\n }else if(msg.topic==='parking/entry/gate'&&['OPEN','CLOSE'].includes(p?.gate)){\n  s.gate=p.gate\n }else if(msg.topic==='parking/basement/env'&&Number.isFinite(p?.temp)&&Number.isFinite(p.hum)&&p.hum>=0&&p.hum<=100){\n  s.env={at,temp:p.temp,hum:p.hum}\n  const history=(s.history||[]).filter(v=>at-v.at<60*minute)\n  if(Math.floor(history.at(-1)?.at/minute)===Math.floor(at/minute))history.pop()\n  history.push({at,temp:p.temp})\n  s.history=history\n  const bucket=Math.floor(at/step)\n  const bins=context.get('bins')||{}\n  for(const key of Object.keys(bins))if(+key<bucket-12)delete bins[key]\n  bins[bucket]=bins[bucket]||[]\n  bins[bucket].push(p.temp)\n  context.set('bins',bins)\n  const url=env.get('PREDICT_URL')\n  const rows=Array.from({length:12},(_,i)=>bins[bucket-12+i])\n  if(!url)s.forecastInfo='Chưa cấu hình PREDICT_URL cho mô hình Ridge.'\n  else if(rows.every(row=>row?.length)&&context.get('last')!==bucket){\n   context.set('last',bucket)\n   const history=rows.map(row=>{\n    const a=[...row].sort((a,b)=>a-b),i=Math.floor(a.length/2)\n    return a.length%2?a[i]:(a[i-1]+a[i])/2\n   })\n   s.forecastInfo='Đang lấy dự báo…'\n   global.set('garage19',s)\n   return {url,at:bucket*step,method:'POST',payload:{history},headers:{'content-type':'application/json'},requestTimeout:8000}\n  }else if(!rows.every(row=>row?.length))s.forecastInfo='Đã có '+rows.filter(row=>row?.length).length+'/12 khoảng đo 5 phút trước đó.'\n }else return\n global.set('garage19',s)",
+    "initialize": "const s=global.get('garage19')||{};s.online=false;global.set('garage19',s);context.set('last',null)",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_ridge",
+    "type": "http request",
+    "z": "garage_services",
+    "name": "POST /predict",
+    "x": 730,
+    "y": 180,
+    "wires": [
+      [
+        "garage_result"
+      ]
+    ],
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "garage_result",
+    "type": "function",
+    "z": "garage_services",
+    "name": "Dự báo 30 phút",
+    "x": 940,
+    "y": 180,
+    "wires": [
+      []
+    ],
+    "outputs": 1,
+    "func": "const s=global.get('garage19')||{}\n const values=msg.payload?.predictions||msg.payload\n if(msg.statusCode===200&&Array.isArray(values)&&values.length===6&&values.every(Number.isFinite)){\n  s.forecast={at:msg.at,values}\n  s.forecastInfo=''\n }else s.forecastInfo='Chưa lấy được dự báo. Kiểm tra POST /predict.'\n global.set('garage19',s)",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_event",
+    "type": "link in",
+    "z": "garage_services",
+    "name": "Kết quả gửi ntfy / Gmail",
+    "x": 155,
+    "y": 340,
+    "wires": [
+      [
+        "garage_logs"
+      ]
+    ],
+    "links": []
+  },
+  {
+    "id": "garage_logs",
+    "type": "function",
+    "z": "garage_services",
+    "name": "Nhật ký ntfy và Gmail",
+    "x": 380,
+    "y": 340,
+    "wires": [
+      []
+    ],
+    "outputs": 1,
+    "func": "const s=global.get('garage19')||{}\n const p=msg.payload,kind=msg.topic\n if(!['alerts','emails'].includes(kind)||typeof p?.sent!=='boolean'||typeof p.text!=='string')return\n if(kind==='alerts'?!Number.isFinite(p.temp):typeof p.day!=='string')return\n const row={at:Number.isFinite(p.at)?p.at:Date.now(),text:p.text.slice(0,240),sent:p.sent}\n if(kind==='alerts')row.temp=p.temp\n else row.day=p.day.slice(0,20)\n s[kind]=[row,...(s[kind]||[])].slice(0,50)\n global.set('garage19',s)",
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "noerr": 0,
+    "timeout": 0
+  },
+  {
+    "id": "garage_help",
+    "type": "comment",
+    "z": "garage_services",
+    "name": "Nối link out sau khi gửi ntfy / Gmail. Xem mẫu msg trong README.",
+    "x": 320,
+    "y": 280,
     "wires": []
   }
 ]
