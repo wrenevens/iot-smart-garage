@@ -5,13 +5,12 @@
 #include <driver/gpio.h>
 
 constexpr uint8_t SERVO_PIN = 14;
-// Tránh 8 (RGB) và 9 (BOOT). ECHO 5V phải qua chia áp trước khi vào GPIO.
-constexpr uint8_t TRIG_PIN = 18;
-constexpr uint8_t ECHO_PIN = 19;
+constexpr uint8_t TRIG_PIN = 8;
+constexpr uint8_t ECHO_PIN = 9;  // BOOT, dùng chia áp nếu ECHO là 5 V.
 constexpr uint8_t RELAY_PIN = 2;
 constexpr uint8_t PHOTO_PIN = 3;  // AO của module 3V3 hoặc điểm giữa LDR và 10k
 constexpr uint8_t DHT_PIN = 4;
-constexpr uint8_t LIGHT_PIN = 1;  // LED rời nối tiếp 330 ohm, có thể bỏ qua
+constexpr uint8_t LIGHT_PIN = 15; // LED rời nối tiếp 330 ohm
 constexpr bool RELAY_ACTIVE_LOW = false;  // true nếu module ghi LOW trigger
 
 DHT dht(DHT_PIN, DHT11);
@@ -27,7 +26,13 @@ void setRelay(bool on) {
   Serial.println(on ? "Relay: lenh BAT 3 giay" : "Relay: lenh TAT");
 }
 
-void testServo(uint16_t pulseUs) {
+// Góc barie tính từ vị trí nằm ngang. Chỉnh hai mốc theo cách gắn tay servo.
+constexpr int GATE_DOWN_US = 1000;
+constexpr int GATE_UP_US = 2000;
+
+void testServo(int angle) {
+  angle = constrain(angle, 0, 90);
+  const uint32_t pulseUs = map(angle, 0, 90, GATE_DOWN_US, GATE_UP_US);
   // SG90 dùng chu kỳ 20 ms (50 Hz). Thử quanh vị trí giữa, tránh ép hai đầu.
   if (!servoAttached) servoAttached = ledcAttach(SERVO_PIN, 50, 14);
   const uint32_t duty = (pulseUs * 16384UL + 10000UL) / 20000UL;
@@ -35,7 +40,7 @@ void testServo(uint16_t pulseUs) {
     Serial.println("Servo: khong tao duoc PWM");
     return;
   }
-  Serial.printf("Servo: xung %u us\n", pulseUs);
+  Serial.printf("Barie: muc tieu %d do (%lu us)\n", angle, (unsigned long)pulseUs);
 }
 
 void stopOutputs() {
@@ -52,7 +57,7 @@ void stopOutputs() {
 
 void printHelp() {
   Serial.println("\n--- TEST ESP32-C6 ---");
-  Serial.println("a / s / d : servo 1200 / 1500 (giua) / 1800 us");
+  Serial.println("a / s / d : barie 0 (ha) / 45 / 90 (nang) do");
   Serial.println("r : bat relay 3 giay | 0 : tat relay");
   Serial.println("1 / 2 : bat / tat LED roi");
   Serial.println("x : tat relay, LED va ngat xung servo | ? : huong dan");
@@ -107,9 +112,9 @@ void setup() {
 void loop() {
   if (Serial.available()) {
     switch (Serial.read()) {
-      case 'a': testServo(1200); break;
-      case 's': testServo(1500); break;
-      case 'd': testServo(1800); break;
+      case 'a': testServo(0); break;
+      case 's': testServo(45); break;
+      case 'd': testServo(90); break;
       case 'r': setRelay(true); break;
       case '0': setRelay(false); break;
       case '1': digitalWrite(LIGHT_PIN, HIGH); Serial.println("LED: BAT"); break;

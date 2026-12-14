@@ -1,79 +1,70 @@
 # Bãi đậu xe thông minh · Nhóm 19
 
-```text
-firmware/garage/
-  garage.ino          Khởi tạo ESP32-C6, Wi-Fi, MQTT và vòng lặp chính
-  sensors.ino         Phú · HC-SR04, LDR/LED, DHT11
-  actuators.ino       Hiếu · servo barie và relay quạt
-node-red/
-  flows.json          Dashboard 2, đăng nhập, MQTT và các kết nối dịch vụ
-  .env.example        Các biến môi trường cho Node-RED
-supabase/migrations/  SQL tạo bảng env_logs
-ai/
-  predict.py          Hàm predict(history) dùng lại model đã train
-  model/              Ridge, scaler và thông tin cột đầu vào/đầu ra
-  training/           Chuẩn bị dữ liệu, train và kiểm thử
-  requirements.txt    Các thư viện Python dùng cho model
-report/bao-cao.md     Khung báo cáo và kết quả demo
-```
+[Dashboard](http://127.0.0.1:1880/ui/garage) · [Editor Node-RED](http://127.0.0.1:1880) · [FastAPI](http://127.0.0.1:8000/docs) · [Báo cáo](report/19_24127491_24127042_FINAL.pdf)
 
-**Phú** phụ trách ID 1, 3, 4, 6, 8, 12. Viết firmware cảm biến trong `sensors.ino`, ghép luồng lưu Supabase/cảnh báo ntfy trong Node-RED và nối hàm dự báo với FastAPI.
+## Chạy trên laptop Windows
 
-**Hiếu** phụ trách ID 2, 5, 7, 9, 10, 11. Viết phần điều khiển trong `actuators.ino`, làm đăng nhập, biểu đồ lịch sử, báo cáo email và chatbot trong Node-RED. Cả hai mở cùng sketch `garage.ino` và thống nhất chân GPIO trước khi đấu.
+Dùng Node.js 24, Node-RED 5, FlowFuse Dashboard 2 (đã thử 1.36.0), Docker Desktop và Python 3.12. Laptop hiện đã có môi trường riêng trong repo. Trên máy khác, chạy `python -m venv .venv` rồi `.\.venv\Scripts\python.exe -m pip install -r ai/requirements.txt`. Kiểm tra `@flowfuse/node-red-dashboard` trong Manage palette.
 
-## Test linh kiện qua Serial Monitor
+1. Mở Docker Desktop và chạy `docker start hivemq` nếu container hiện có đã dừng. Trên máy mới cần tạo broker, mở TCP 1883 cho ESP32 trong LAN tin cậy.
+2. Dùng [node-red/.env](node-red/.env) cục bộ. Trên máy mới sao chép [.env.example](node-red/.env.example), không ghi đè file đã cấu hình.
+3. Trong PowerShell ở thư mục repo chạy `.\start.ps1`. Script khởi động FastAPI trên 8000 và Node-RED trên 1880, dùng trực tiếp [flows.json](node-red/flows.json). Không import lần hai. Nếu hai cổng đang chạy, mở Dashboard. Muốn nạp lại thay đổi trong .env, dừng phiên cũ trước. Dùng Ctrl+C với cửa sổ đang chạy hoặc [stop.ps1](stop.ps1) cho phiên chạy ẩn của dự án.
+4. Vào **Đăng nhập** bằng email và mật khẩu Supabase Auth. Khi đăng ký mới, mở email xác nhận trên laptop chạy Node-RED. Trong Supabase, kiểm tra **Authentication → URL Configuration → Site URL** là `http://127.0.0.1:1880/ui/garage` cho bản chạy cục bộ. Xem trạng thái tài khoản trong **Authentication → Users**. Không lưu thêm mật khẩu vào bảng public.account. Các nút ở tab **Bãi xe • kiểm tra MQTT** trong editor có thể điều khiển thiết bị thật.
+5. Node-RED và FastAPI chỉ lắng nghe trên laptop. Không công khai editor hoặc broker. MQTT LAN cổng 1883 chưa mã hóa, không dùng cấu hình này cho bãi xe vận hành thật.
 
-Mở [hardware_test.ino](firmware/hardware_test/hardware_test.ino), cài DHT sensor library của Adafruit và Adafruit Unified Sensor. Sketch này dùng servo GPIO14, TRIG GPIO18, ECHO GPIO19 (qua chia áp nếu ECHO là 5 V), relay GPIO2, quang trở GPIO3, DHT11 GPIO4 và LED GPIO1. Mở Serial Monitor 115200 và gửi `?` để xem lệnh.
+## Cấu hình từng dịch vụ
 
-## Thử quạt với ESP32-C6 Super Mini
-
-1. Trong Arduino IDE chọn board ESP32C6 Dev Module (gói esp32 của Espressif). Cài PubSubClient của Nick O’Leary và ArduinoJson bản 7. Nếu đọc Serial qua cổng USB của bo, bật USB CDC On Boot khi menu này có sẵn.
-2. Sao chép `firmware/garage/secrets.example.h` thành `secrets.h` cùng thư mục. Điền Wi-Fi 2,4 GHz và IPv4 Wi-Fi của laptop chạy HiveMQ. Đặt MQTT_USER và MQTT_PASSWORD nếu broker yêu cầu xác thực.
-3. Sketch MQTT `garage.ino` đang đặt `RELAY_PIN = 8`. Nếu giữ dây như sketch test, đổi thành `RELAY_PIN = 2` trước khi nạp. Dùng module relay có đầu vào tương thích 3,3 V. Nếu relay kích LOW, đặt `RELAY_ACTIVE_LOW = true` trong `garage.ino`. Cấp nguồn module theo nhãn và nối GND chung cho đầu vào điều khiển. Với quạt DC 5 V, nối nguồn +5 V vào COM, NO tới cực dương quạt và cực âm quạt về âm nguồn. GPIO chỉ cấp tín hiệu điều khiển.
-4. Nạp `garage.ino`, mở Serial Monitor 115200. Khi thấy `MQTT san sang`, bấm **Bật quạt** rồi **Tắt quạt** trong flow Node-RED. Đối chiếu `Quat: ON/OFF` với quạt thực tế. Firmware đặt quạt tắt lúc khởi tạo, giữ lệnh cuối khi mất kết nối và đăng ký lại topic khi MQTT kết nối lại.
-
-## Chạy giao diện Node-RED
-
-1. Chạy `node-red`, mở [trình chỉnh sửa](http://127.0.0.1:1880). Trong **Manage palette** kiểm tra đã cài `@flowfuse/node-red-dashboard` (đã thử với 1.36.0).
-2. Chọn **Import → select a file to import**, chọn [flows.json](node-red/flows.json), bấm **Import → Deploy**. Nếu đã nhập bản cũ, xuất bản sao trước khi thay ba tab của dự án để tránh trùng route và Client ID. Giữ nguyên các flow khác.
-3. Mở [giao diện bãi xe](http://127.0.0.1:1880/ui/garage). Chọn **Xem thử với dữ liệu mẫu** để thử các nút ngay cả khi chưa cấu hình dịch vụ. Thao tác này chỉ thay đổi dữ liệu trong trình duyệt. Các nút trong tab editor **Bãi xe • kiểm tra MQTT** vẫn gửi lệnh thật.
-4. Để chỉnh giao diện, mở node **Giao diện • /ui/garage** trong tab **Dashboard và đăng nhập**. Phần `template` là bố cục, `script` xử lý thao tác và `style` định dạng. Tab **Dữ liệu và dịch vụ** nhận MQTT và kết quả dự báo.
-
-### Kết nối dữ liệu thật
-
-Sao chép [mẫu](node-red/.env.example) thành `node-red/.env` và điền các giá trị cần dùng. Với Node.js 24 trên Windows, dừng phiên Node-RED đang chạy và khởi động từ thư mục gốc repo bằng PowerShell để nạp biến môi trường.
-
-```powershell
-node --env-file=node-red/.env "$env:APPDATA\npm\node_modules\node-red\red.js"
-```
-
-- **Đăng nhập** dùng `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` của dự án Supabase bật Email Auth. Email đã xác nhận có trong `GARAGE_OPERATORS` mới gửi được lệnh. Các tài khoản khác chỉ xem dữ liệu và hỏi trợ lý. Phiên nằm trong bộ nhớ trang, cần đăng nhập lại khi tải lại trang hoặc token hết hạn.
-- **Cảm biến và điều khiển** cập nhật mỗi 5 giây. Sau 90 giây không có số đo mới, UI báo mất tín hiệu. Trạng thái quạt và barie là lệnh gần nhất trên MQTT. Việc bảo vệ API Dashboard không thay thế xác thực cho editor và broker. Chỉ dùng cấu hình mặc định trên máy cục bộ.
-- **Lịch sử** hiển thị số đo cuối mỗi phút trong 60 phút gần nhất. **Tải từ Supabase** đọc tối đa 1.000 bản ghi mới nhất trong giờ qua bằng `SUPABASE_SECRET_KEY`. Flow chưa tự ghi vào bảng.
-- **Dự báo** gửi `{"history":[...]}` tới `PREDICT_URL` khi đủ 12 khoảng 5 phút liên tiếp từ MQTT. Endpoint cần trả về mảng 6 số hoặc `{"predictions":[...]}`. Nút tải lịch sử chỉ cập nhật biểu đồ.
-- **Trợ lý** dùng `GEMINI_API_KEY` và `GEMINI_MODEL` (tên model, bỏ tiền tố `models/`). Khi người dùng hỏi, Node-RED gửi câu hỏi kèm số đo, lệnh gần nhất và dự báo cho Gemini.
-- **Nhật ký** giữ 50 kết quả gần nhất mỗi loại trong bộ nhớ. Sau khi có luồng gửi ntfy và Gmail lúc 22 giờ, nối `link out` đến **Kết quả gửi ntfy / Gmail** và truyền kết quả thật theo mẫu dưới đây. Giao diện chưa tự gửi thông báo.
-
-| msg.topic | msg.payload |
+| Biến trong node-red/.env | Cách dùng |
 |---|---|
-| `alerts` | `{"temp":39.2,"text":"Hầm xe quá nhiệt","sent":true}` |
-| `emails` | `{"day":"13/12/2026","text":"Nhiệt độ trung bình 31 °C","sent":false}` |
+| SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY | Supabase Auth dùng email. Mọi tài khoản có email xác nhận đều được điều khiển, kể cả tài khoản đăng ký mới. Giới hạn đăng ký trong Supabase nếu chỉ dành cho nhóm. |
+| SUPABASE_SECRET_KEY | Chỉ cho backend đọc, ghi và lấy danh sách email từ Auth. Không đưa vào Vue hay Git. |
+| GARAGE_DEVICE_ID | UUID của ESP32 trong devices. Phải trùng với thiết bị dùng cho bảng lịch sử và báo cáo. |
+| GARAGE_SERVICE_TOKEN | Chuỗi ngẫu nhiên cho Node-RED gọi hai API nội bộ. Tạo bằng `python -c "import secrets; print(secrets.token_hex(32))"` trên máy mới. |
+| NTFY_TOPIC | Trong app ntfy, chọn Subscribe, nhập đúng tên topic ngẫu nhiên đã tạo, máy chủ ntfy.sh. Tên khó đoán không thay thế kiểm soát truy cập. |
+| GMAIL_USER, GMAIL_APP_PASSWORD | Email người gửi và mật khẩu ứng dụng Google. Báo cáo được gửi riêng đến từng email Supabase Auth đã xác nhận, không bị khóa. Không cần nhập người nhận. |
+| TZ | Asia/Ho_Chi_Minh. Máy phải thức, có mạng và dịch vụ đang chạy lúc 22h. Số liệu từ 00h đến giờ gửi. Bấm nút inject lịch bằng tay sẽ yêu cầu gửi thật. |
+| GEMINI_API_KEY, GEMINI_MODEL | Điền khóa và tên model hỗ trợ generateContent có trong tài khoản, bỏ tiền tố models/. Câu hỏi, số đo và dự báo được gửi đến Gemini khi hỏi. |
+| PREDICT_URL | http://127.0.0.1:8000/predict |
 
-## MQTT và Supabase
+Dự án Supabase hiện tại đã có bảng và quyền backend. Không chạy lại script tạo bảng cũ trên dự án này. Với cơ sở dữ liệu **mới**, chạy lần lượt hai file trong [supabase/migrations](supabase/migrations) rồi lấy devices.id. Dùng Supabase Auth, không sao chép mật khẩu sang bảng account.
 
-| Topic | Bên gửi | Ví dụ payload |
+## ESP32-C6 Super Mini
+
+- Arduino IDE chọn **ESP32C6 Dev Module**, bật **USB CDC On Boot**, mở Serial Monitor 115200. Cài PubSubClient, ArduinoJson 7, DHT sensor library của Adafruit và Adafruit Unified Sensor.
+- Nạp [garage.ino](firmware/garage/garage.ino). IDE tự ghép [sensors.ino](firmware/garage/sensors.ino) và [actuators.ino](firmware/garage/actuators.ino). [hardware_test.ino](firmware/hardware_test/hardware_test.ino) dùng để thử riêng, gõ `?` xem lệnh, không kết nối MQTT.
+- Trên máy mới sao chép [secrets.example.h](firmware/garage/secrets.example.h) thành secrets.h. Đặt Wi-Fi 2,4 GHz và MQTT_HOST bằng IPv4 của card Wi-Fi laptop (ipconfig), không lấy vEthernet hoặc 127.0.0.1. Khi đổi IP, sửa rồi nạp lại.
+- Đấu dây khi tắt nguồn. Kiểm tra ECHO 5V qua chia áp xuống mức 3,3V. Dùng nguồn phù hợp cho servo, chung GND tín hiệu, relay nhận được logic 3,3V. Kiểm tra relay chưa nối tải và tháo tay barie khi thử góc lần đầu.
+
+| Tín hiệu | GPIO | Kiểm tra |
 |---|---|---|
-| `parking/entry/distance` | ESP32 | `{"distance":42.5,"has_car":true}` |
-| `parking/basement/env` | ESP32 | `{"temp":31.5,"hum":65}` |
-| `parking/entry/gate` | Node-RED | `{"gate":"OPEN"}` hoặc `{"gate":"CLOSE"}` |
-| `parking/basement/fan` | Node-RED | `{"fan":"ON"}` hoặc `{"fan":"OFF"}` |
+| HC-SR04 TRIG / ECHO | 8 / 9 | Thử vật gần và xa mốc 30 cm, rút tín hiệu để thử lỗi Echo khi đã tắt nguồn |
+| SG90 | 14 | OPEN/CLOSE ứng với 2.000/1.000 µs, chỉnh theo lắp đặt |
+| IN relay | 2 | Kích HIGH mặc định, đổi RELAY_ACTIVE_LOW nếu module kích LOW |
+| Quang trở AO | 3 | Đọc ADC 0–4095, đặt DARK_READS_LOW=false nếu ADC tăng khi che |
+| LED | 15 | LED rời nối tiếp 330 Ω. Thử ADC ≤1200 bật, ≥1800 tắt với hướng mặc định |
+| DHT11 DATA | 4 | Gửi nhiệt độ, độ ẩm mỗi 60 giây, thử lại sau 5 giây nếu lỗi |
 
-Với HiveMQ Docker, Node-RED chạy trên Windows kết nối tới `127.0.0.1:1883`. ESP32 dùng IPv4 Wi-Fi của laptop và Client ID riêng. Giữ Retain tắt cho lệnh. Khi chuyển sang Cloud, cả hai client dùng hostname của broker, TLS cổng 8883 và MQTT credential.
+GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn định, kiểm tra mạch ngoài lúc reset. Một số bo dùng chung GPIO15 với LED có sẵn. Không đưa 5 V trực tiếp vào GPIO.
 
-Chạy [SQL](supabase/migrations/202612030001_create_env_logs.sql) một lần trong Supabase SQL Editor. Đặt `SUPABASE_URL` và `SUPABASE_SECRET_KEY` trong môi trường chạy Node-RED theo [mẫu](node-red/.env.example). Khi thêm nhánh lưu lịch sử, chỉ gửi bản tin `parking/basement/env` đến `/rest/v1/env_logs`. Giữ key thật trên backend.
+## Kiểm tra luồng dữ liệu
 
-## Model dự báo
+| Topic MQTT | Dữ liệu |
+|---|---|
+| parking/entry/distance | `{"distance":25,"has_car":true,"source":"hc-sr04"}` mỗi giây. Lỗi đo trả null và mã lỗi. |
+| parking/basement/env | `{"temp":31,"hum":65,"source":"dht11"}`. Mẫu từ nút test ở parking/test/env chỉ vào Debug. |
+| parking/entry/gate | `{"gate":"OPEN"}` hoặc `{"gate":"CLOSE"}` |
+| parking/basement/fan | `{"fan":"ON"}` hoặc `{"fan":"OFF"}` |
+| parking/device/status | Cờ online, Last Will khi mất kết nối |
+| parking/device/outputs | Lệnh đã áp dụng ở ESP32 và mức LED, chưa xác nhận vị trí thật |
 
-Từ gốc repo, dùng Python 3.12 và chạy `python -m pip install -r ai/requirements.txt`. Thử model với `python -c "from ai.predict import predict; print(predict([30.0] * 12))"`. Đầu vào là 12 trung vị của 12 khoảng 5 phút liên tục, từ cũ tới mới. Kết quả gồm 6 khoảng cho 30 phút tiếp theo. Hàm đã sẵn sàng để Phú gọi trong endpoint FastAPI `POST /predict`.
+1. So sánh Serial, Debug parking/# và Dashboard. Có thể chạy `node node-red/distance.cjs` để xem riêng [khoảng cách](http://127.0.0.1:18921) trên laptop.
+2. DHT11 → Node-RED → POST /environment → Supabase env_logs. Dashboard tự tải 1 giờ sau khi đăng nhập. Có thể chọn **1 giờ, 6 giờ, 24 giờ, 7 ngày** hoặc nhấn ↻ để tải lại. Mỗi phiên có khoảng xem riêng. Biểu đồ giữ số đo cuối mỗi phút, gộp theo 10 phút hoặc 1 giờ nếu quá 360 điểm. Thống kê vẫn tính trên dữ liệu từng phút. Luồng SSE đã xác thực cập nhật khi có MQTT. Nếu mất luồng, Web tự kết nối lại và dùng API trạng thái dự phòng.
+3. Khi vượt 38 °C, ntfy gửi một lần nếu thành công, cho phép cảnh báo lại sau khi về ≤38 °C. Thống kê Gmail đếm số mẫu vượt ngưỡng. Nhật ký giao diện chứa 50 kết quả gần nhất mỗi kênh trong phiên, backend lưu alert_logs, email_logs và daily_reports.
+4. Khi Node-RED khởi động, backend tự đọc Supabase theo mã thiết bị từ đầu 12 khoảng 5 phút đã khép lại đến hiện tại. Khoảng đang đo được giữ cho lượt tiếp theo. Mô hình nhận 12 trung vị từ cũ đến mới, trả 6 dự báo. Nếu thiếu khoảng thì chờ MQTT bổ sung, không tự điền. Nếu truy vấn lỗi thì thử lại mỗi phút. Khoảng xem lịch sử không thay đổi đầu vào AI. Chạy `node --test tests/history.test.cjs` để kiểm tra logic này.
+5. Kiểm thử không gửi thông báo bằng `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Chỉ kiểm thử thực tế với người nhận đồng ý.
 
-Để tái huấn luyện, tải [bộ dữ liệu Kaggle](https://www.kaggle.com/datasets/atulanandjha/temperature-readings-iot-devices) vào `ai/data/raw/IOT-temp.csv`, chạy `python ai/training/prepare_data.py` rồi `python ai/training/train_model.py`. Kết quả lần train ban đầu trên 51 mẫu test có MAE 0,275 °C, so với 0,297 °C khi giữ nguyên nhiệt độ gần nhất. Kết quả cần được kiểm tra thêm trên dữ liệu DHT11 thật.
+## Báo cáo và mô hình
+
+Nguồn báo cáo ở [bao-cao.md](report/bao-cao.md). Bổ sung ảnh thật mục 2.3 và kiểm tra điểm tự chấm theo từng thành viên. Có thể chỉnh [bản HTML](report/bao-cao.html) và in lại A4, bật nền, không lề, không đầu chân trang của trình duyệt.
+
+Mô hình [Ridge](ai/predict.py) được huấn luyện từ [Temperature Readings – IoT Devices](https://www.kaggle.com/datasets/atulanandjha/temperature-readings-iot-devices). Đặt CSV vào ai/data/raw/IOT-temp.csv rồi chạy `python ai/training/prepare_data.py` và `python ai/training/train_model.py` trong môi trường Python của dự án. MAE trên 51 mẫu thử là 0,275 °C so với 0,297 °C của cách giữ nhiệt độ cuối. Chưa có đánh giá trên dữ liệu DHT11 thực tế.

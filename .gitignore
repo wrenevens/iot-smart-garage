@@ -7,5 +7,7 @@ __pycache__/
 flows_cred.json
 *_cred.json
 secrets.h
+.flows.json.backup
+flows.json.$$$
 ai/data/
 ai/reports/
