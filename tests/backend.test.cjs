@@ -6,7 +6,7 @@ const AsyncFunction = (async () => {}).constructor
 const find = id => flows.find(n => n.id === id)
 const config = {
   SUPABASE_URL:'https://project.supabase.co', SUPABASE_SECRET_KEY:'fake',
-  GARAGE_DEVICE_ID:'device', NTFY_TOPIC:'test-only',
+  NTFY_TOPIC:'test-only',
   GMAIL_USER:'garage@example.com', GMAIL_APP_PASSWORD:'fake'
 }
 function harness(options = {}) {
@@ -61,7 +61,7 @@ function harness(options = {}) {
     daily:async()=>run('garage_mail_http',await run('garage_mail',{}))}
 }
 
-test('ID 6: chỉ ghi DHT11 thật, kèm thời gian và thiết bị',async()=>{
+test('ID 6: chỉ ghi DHT11 thật, kèm thời gian nhận',async()=>{
   const h=harness()
   await h.measure(39,true)
   await h.measure(41,false,'test')
@@ -71,7 +71,7 @@ test('ID 6: chỉ ghi DHT11 thật, kèm thời gian và thiết bị',async()=>
   assert.equal(h.writes.length,1)
   const {path,row}=h.writes[0]
   assert.equal(path,'/rest/v1/env_logs')
-  assert.equal(row.device_id,'device')
+  assert.deepEqual(Object.keys(row).sort(),['created_at','hum','temp'])
   assert.ok(Date.parse(row.created_at))
   assert.equal(row.temp,38)
 })
@@ -102,6 +102,8 @@ test('ID 9: phân trang, giờ Việt Nam, lọc email và gửi riêng từng n
   const result=await h.daily()
   assert.equal(result.payload.sent,true)
   assert.equal(h.queries.length,2)
+  assert.ok(h.queries.every(q=>!q.has('device_id')))
+  assert.deepEqual(Object.keys(h.writes[0].row).sort(),['period_end','period_start'])
   assert.match(h.queries[0].getAll('created_at')[0],/T00:00:00\+07:00$/)
   assert.deepEqual(h.mail.map(m=>m.to),['a@example.com','b@example.com'])
   assert.match(h.mail[0].html,/35.0 °C/)

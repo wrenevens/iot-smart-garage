@@ -4,11 +4,10 @@ const threshold = 38
 
 function createBackend(config = process.env, request = fetch, createTransport = nodemailer.createTransport) {
   const root = (config.SUPABASE_URL || '').replace(/\/+$/, '')
-  const device = config.GARAGE_DEVICE_ID
   const key = config.SUPABASE_SECRET_KEY
 
   async function api(path, row) {
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(root) || !key || !device)
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(root) || !key)
       throw Error('Thiếu cấu hình Supabase')
     const headers = { apikey: key }
     const options = { headers, redirect: 'error', signal: AbortSignal.timeout(8000) }
@@ -37,7 +36,7 @@ function createBackend(config = process.env, request = fetch, createTransport = 
   let pending = Promise.resolve()
   function save({temp, hum, at}) {
     pending = pending.then(() => insert('env_logs', {
-      device_id: device, temp, hum, created_at: new Date(at).toISOString()
+      temp, hum, created_at: new Date(at).toISOString()
     })).catch(() => null)
     return pending
   }
@@ -85,7 +84,7 @@ function createBackend(config = process.env, request = fetch, createTransport = 
     const day = local.slice(0, 10).split('-').reverse().join('/')
     const subject = 'Bãi xe · Báo cáo ' + day + ' đến ' + local.slice(11, 16) + ' (UTC+7)'
     const params = new URLSearchParams({
-      select: 'temp,hum', order: 'created_at.asc,id.asc', device_id: 'eq.' + device, limit: 500
+      select: 'temp,hum', order: 'created_at.asc,id.asc', limit: 500
     })
     params.append('created_at', 'gte.' + start)
     params.append('created_at', 'lt.' + end)
@@ -118,7 +117,7 @@ function createBackend(config = process.env, request = fetch, createTransport = 
     if (!user || !pass) return {sent:false, day, text:'Thiếu cấu hình Gmail'}
     const addresses = await recipients()
     if (!addresses.length) return {sent:false, day, text:'Chưa có email xác nhận'}
-    const report = await insert('daily_reports', {device_id:device, period_start:start, period_end:end})
+    const report = await insert('daily_reports', {period_start:start, period_end:end})
     const smtp = createTransport({
       host: 'smtp.gmail.com', port: 465, secure: true, auth: {user, pass},
       connectionTimeout: 12000, greetingTimeout: 12000, socketTimeout: 12000

@@ -9,7 +9,7 @@ Dùng Node.js 24, Node-RED 5, FlowFuse Dashboard 2 (đã thử 1.36.0), Docker D
 1. Mở Docker Desktop và chạy `docker start hivemq` nếu container hiện có đã dừng. Trên máy mới cần tạo broker, mở TCP 1883 cho ESP32 trong LAN tin cậy.
 2. Dùng [node-red/.env](node-red/.env) cục bộ. Trên máy mới sao chép [.env.example](node-red/.env.example), không ghi đè file đã cấu hình.
 3. Trong PowerShell ở thư mục repo chạy `.\start.ps1`. Lần đầu script cài Nodemailer bằng npm. Script khởi động FastAPI trên 8000 và Node-RED trên 1880, dùng trực tiếp [flows.json](node-red/flows.json). Không import lần hai. Nếu hai cổng đang chạy, mở Dashboard. Muốn nạp lại thay đổi trong .env, dừng phiên cũ trước. Dùng Ctrl+C với cửa sổ đang chạy hoặc [stop.ps1](stop.ps1) cho phiên chạy ẩn của dự án.
-4. Vào **Đăng nhập** bằng email và mật khẩu Supabase Auth. Khi đăng ký mới, mở email xác nhận trên laptop chạy Node-RED. Trong Supabase, kiểm tra **Authentication → URL Configuration → Site URL** là `http://127.0.0.1:1880/ui/garage` cho bản chạy cục bộ. Xem trạng thái tài khoản trong **Authentication → Users**. Không lưu thêm mật khẩu vào bảng public.account. Các nút ở tab **Bãi xe • kiểm tra MQTT** trong editor có thể điều khiển thiết bị thật.
+4. Vào **Đăng nhập** bằng email và mật khẩu Supabase Auth. Khi đăng ký mới, mở email xác nhận trên laptop chạy Node-RED. Trong Supabase, kiểm tra **Authentication → URL Configuration → Site URL** là `http://127.0.0.1:1880/ui/garage` cho bản chạy cục bộ. Xem trạng thái tài khoản trong **Authentication → Users**. Các nút ở tab **Bãi xe • kiểm tra MQTT** trong editor có thể điều khiển thiết bị thật.
 5. Node-RED và FastAPI chỉ lắng nghe trên laptop. Không công khai editor hoặc broker. MQTT LAN cổng 1883 chưa mã hóa, không dùng cấu hình này cho bãi xe vận hành thật.
 
 ## Cấu hình từng dịch vụ
@@ -18,14 +18,13 @@ Dùng Node.js 24, Node-RED 5, FlowFuse Dashboard 2 (đã thử 1.36.0), Docker D
 |---|---|
 | SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY | Supabase Auth dùng email. Mọi tài khoản có email xác nhận đều được điều khiển, kể cả tài khoản đăng ký mới. Giới hạn đăng ký trong Supabase nếu chỉ dành cho nhóm. |
 | SUPABASE_SECRET_KEY | Chỉ cho backend đọc, ghi và lấy danh sách email từ Auth. Không đưa vào widget hay Git. |
-| GARAGE_DEVICE_ID | UUID của ESP32 trong devices. Phải trùng với thiết bị dùng cho bảng lịch sử và báo cáo. |
 | NTFY_TOPIC | Trong app ntfy, chọn Subscribe, nhập đúng tên topic ngẫu nhiên đã tạo, máy chủ ntfy.sh. Tên khó đoán không thay thế kiểm soát truy cập. |
 | GMAIL_USER, GMAIL_APP_PASSWORD | Email người gửi và mật khẩu ứng dụng Google. Báo cáo được gửi riêng đến từng email Supabase Auth đã xác nhận, không bị khóa. Không cần nhập người nhận. |
 | TZ | Asia/Ho_Chi_Minh. Máy phải thức, có mạng và dịch vụ đang chạy lúc 22h. Số liệu từ 00h đến giờ gửi. Bấm nút inject lịch bằng tay sẽ yêu cầu gửi thật. |
 | GEMINI_API_KEY, GEMINI_MODEL | Điền khóa và tên model hỗ trợ generateContent có trong tài khoản, bỏ tiền tố models/. Câu hỏi, số đo và dự báo được gửi đến Gemini khi hỏi. |
 | PREDICT_URL | http://127.0.0.1:8000/predict |
 
-Dự án Supabase hiện tại đã có bảng và quyền backend. Không chạy lại script tạo bảng cũ trên dự án này. Với cơ sở dữ liệu **mới**, chạy lần lượt hai file trong [supabase/migrations](supabase/migrations) rồi lấy devices.id. Dùng Supabase Auth, không sao chép mật khẩu sang bảng account.
+Dự án Supabase hiện tại đã có bảng và quyền backend. Không chạy lại script tạo bảng cũ trên dự án này. Với cơ sở dữ liệu **mới**, chạy lần lượt hai file trong [supabase/migrations](supabase/migrations). Supabase Auth quản lý tài khoản. Lịch sử, dự báo và báo cáo dùng chung số đo của một bãi xe, chỉ lọc theo thời gian.
 
 ## Dashboard 2
 
@@ -67,7 +66,7 @@ GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn đị
 1. So sánh Serial, Debug parking/# và Dashboard. Có thể chạy `node node-red/distance.cjs` để xem riêng [khoảng cách](http://127.0.0.1:18921) trên laptop.
 2. DHT11 → Node-RED → Supabase REST API (env_logs). Dashboard tự tải 1 giờ sau khi đăng nhập. Có thể chọn **1 giờ, 6 giờ, 24 giờ, 7 ngày** hoặc nhấn Tải lại để tải lại. Mỗi phiên có khoảng xem riêng. Biểu đồ giữ số đo cuối mỗi phút, gộp theo 10 phút hoặc 1 giờ nếu quá 360 điểm. Thống kê vẫn tính trên dữ liệu từng phút. Dashboard 2 cập nhật widget qua kết nối Socket.IO mỗi giây khi có thay đổi. Khi tải lại trang hoặc kết nối lại, cần đăng nhập lại.
 3. Khi vượt 38 °C, ntfy gửi một lần nếu thành công, cho phép cảnh báo lại sau khi về ≤38 °C. Thống kê Gmail đếm số mẫu vượt ngưỡng. Nhật ký giao diện chứa 50 kết quả gần nhất mỗi kênh trong phiên, Node-RED lưu alert_logs, email_logs và daily_reports.
-4. Khi Node-RED khởi động, backend tự đọc Supabase theo mã thiết bị từ đầu 12 khoảng 5 phút đã khép lại đến hiện tại. Khoảng đang đo được giữ cho lượt tiếp theo. Mô hình nhận 12 trung vị từ cũ đến mới, trả 6 dự báo. Nếu thiếu khoảng thì chờ MQTT bổ sung, không tự điền. Nếu truy vấn lỗi thì thử lại mỗi phút. Khoảng xem lịch sử không thay đổi đầu vào AI. Chạy `node --test tests/history.test.cjs` để kiểm tra logic này.
+4. Khi Node-RED khởi động, backend tự đọc Supabase từ đầu 12 khoảng 5 phút đã khép lại đến hiện tại. Khoảng đang đo được giữ cho lượt tiếp theo. Mô hình nhận 12 trung vị từ cũ đến mới, trả 6 dự báo. Nếu thiếu khoảng thì chờ MQTT bổ sung, không tự điền. Nếu truy vấn lỗi thì thử lại mỗi phút. Khoảng xem lịch sử không thay đổi đầu vào AI. Chạy `node --test tests/history.test.cjs` để kiểm tra logic này.
 5. Kiểm thử với dịch vụ giả bằng `node --test tests/*.test.cjs` và kiểm tra FastAPI bằng `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Chỉ kiểm thử thực tế với người nhận đồng ý.
 
 ## Báo cáo và mô hình

@@ -11,7 +11,7 @@ function harness() {
   const context = new Map(), global = new Map(), sent = []
   const env = new Map(Object.entries({
     SUPABASE_URL:'https://example.supabase.co', SUPABASE_SECRET_KEY:'fake',
-    GARAGE_DEVICE_ID:'test-device', PREDICT_URL:'http://localhost:8000/predict'
+    PREDICT_URL:'http://localhost:8000/predict'
   }))
   const node = { status(){}, send(x){sent.push(x)} }
   class Clock extends Date { static now(){return now} }
@@ -26,6 +26,7 @@ test('Khởi động lấy đủ 12 khoảng đã khép, bỏ khoảng đang đo
   const {run,sent}=harness()
   run('garage_collect',{topic:'clock'})
   const req=run('garage_query',sent[0][2])[0]
+  assert.ok(!new URL(req.url).searchParams.has('device_id'))
   assert.equal(req.range.start,origin-12*step)
   assert.equal(req.range.end,now)
   const raw=[{at:now,temp:48}]
@@ -57,6 +58,7 @@ test('Giới hạn khoảng hợp lệ, phân trang, gộp phút, không sửa l
   assert.equal(req.range.start,now-168*3600000)
   const rows=Array.from({length:1100},(_,i)=>({created_at:new Date(now-i*minute).toISOString(),temp:28}))
   const page=run('garage_rows',{...req,payload:rows.slice(0,1000),statusCode:206,headers:{'content-range':'0-999/1100'}})[1]
+  assert.ok(!new URL(page.url).searchParams.has('device_id'))
   assert.match(page.url,/offset=1000$/)
   const result=run('garage_rows',{...page,statusCode:206,payload:rows.slice(1000),headers:{'content-range':'1000-1099/1100'}})[0]
   assert.equal(result.payload.history.length,1100)
