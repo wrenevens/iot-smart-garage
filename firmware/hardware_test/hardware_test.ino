@@ -23,7 +23,6 @@ void setRelay(bool on) {
   digitalWrite(RELAY_PIN, (on != RELAY_ACTIVE_LOW) ? HIGH : LOW);
   relayOn = on;
   if (on) relayStart = millis();
-  Serial.println(on ? "Relay: lenh BAT 3 giay" : "Relay: lenh TAT");
 }
 
 // Góc barie tính từ vị trí nằm ngang. Chỉnh hai mốc theo cách gắn tay servo.
@@ -36,11 +35,7 @@ void testServo(int angle) {
   // SG90 dùng chu kỳ 20 ms (50 Hz). Thử quanh vị trí giữa, tránh ép hai đầu.
   if (!servoAttached) servoAttached = ledcAttach(SERVO_PIN, 50, 14);
   const uint32_t duty = (pulseUs * 16384UL + 10000UL) / 20000UL;
-  if (!servoAttached || !ledcWrite(SERVO_PIN, duty)) {
-    Serial.println("Servo: khong tao duoc PWM");
-    return;
-  }
-  Serial.printf("Barie: muc tieu %d do (%lu us)\n", angle, (unsigned long)pulseUs);
+  if (servoAttached) ledcWrite(SERVO_PIN, duty);
 }
 
 void stopOutputs() {
@@ -52,16 +47,6 @@ void stopOutputs() {
     pinMode(SERVO_PIN, OUTPUT);
     digitalWrite(SERVO_PIN, LOW);
   }
-  Serial.println("LED tat, da ngat xung servo.");
-}
-
-void printHelp() {
-  Serial.println("\n--- TEST ESP32-C6 ---");
-  Serial.println("a / s / d : barie 0 (ha) / 45 / 90 (nang) do");
-  Serial.println("r : bat relay 3 giay | 0 : tat relay");
-  Serial.println("1 / 2 : bat / tat LED roi");
-  Serial.println("x : tat relay, LED va ngat xung servo | ? : huong dan");
-  Serial.println("Cam bien tu dong in ket qua moi 2.5 giay.");
 }
 
 void readSensors() {
@@ -70,23 +55,10 @@ void readSensors() {
   digitalWrite(TRIG_PIN, HIGH);
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN, LOW);
-  const unsigned long echoUs = pulseIn(ECHO_PIN, HIGH, 30000UL);
-  if (echoUs == 0) {
-    Serial.print("HC-SR04: khong co echo");
-  } else {
-    const float cm = echoUs * 0.0343f / 2.0f;
-    Serial.printf("HC-SR04: %.1f cm", cm);
-    if (cm < 2 || cm > 400) Serial.print(" (ngoai tam do)");
-  }
-
-  Serial.printf(" | LDR: %d/4095", analogRead(PHOTO_PIN));
-  const float humidity = dht.readHumidity();
-  const float temp = dht.readTemperature();
-  if (isnan(temp) || isnan(humidity)) {
-    Serial.println(" | DHT11: loi doc, kiem tra DATA, nguon va dien tro keo len");
-  } else {
-    Serial.printf(" | DHT11: %.1f C, %.1f %%\n", temp, humidity);
-  }
+  pulseIn(ECHO_PIN, HIGH, 30000UL);
+  analogRead(PHOTO_PIN);
+  dht.readHumidity();
+  dht.readTemperature();
 }
 
 void setup() {
@@ -104,8 +76,6 @@ void setup() {
   digitalWrite(SERVO_PIN, LOW);
   dht.begin();
   Serial.begin(115200);
-  delay(1200);
-  printHelp();
   lastSample = millis();
 }
 
@@ -117,10 +87,9 @@ void loop() {
       case 'd': testServo(90); break;
       case 'r': setRelay(true); break;
       case '0': setRelay(false); break;
-      case '1': digitalWrite(LIGHT_PIN, HIGH); Serial.println("LED: BAT"); break;
-      case '2': digitalWrite(LIGHT_PIN, LOW); Serial.println("LED: TAT"); break;
+      case '1': digitalWrite(LIGHT_PIN, HIGH); break;
+      case '2': digitalWrite(LIGHT_PIN, LOW); break;
       case 'x': stopOutputs(); break;
-      case '?': printHelp(); break;
     }
   }
   if (relayOn && millis() - relayStart >= 3000) setRelay(false);

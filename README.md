@@ -42,18 +42,18 @@ Dùng `start.ps1` để nạp [settings.cjs](node-red/settings.cjs). Các Functi
 
 ## ESP32-C6 Super Mini
 
-- Arduino IDE chọn **ESP32C6 Dev Module**, bật **USB CDC On Boot**, mở Serial Monitor 115200. Cài PubSubClient, ArduinoJson 7, DHT sensor library của Adafruit và Adafruit Unified Sensor.
-- Nạp [garage.ino](firmware/garage/garage.ino). IDE tự ghép [sensors.ino](firmware/garage/sensors.ino) và [actuators.ino](firmware/garage/actuators.ino). [hardware_test.ino](firmware/hardware_test/hardware_test.ino) dùng để thử riêng, gõ `?` xem lệnh, không kết nối MQTT.
+- Arduino IDE chọn **ESP32C6 Dev Module**, bật **USB CDC On Boot**. Cài PubSubClient, ArduinoJson 7, DHT sensor library của Adafruit và Adafruit Unified Sensor.
+- Nạp [garage.ino](firmware/garage/garage.ino). IDE tự ghép [sensors.ino](firmware/garage/sensors.ino) và [actuators.ino](firmware/garage/actuators.ino). [hardware_test.ino](firmware/hardware_test/hardware_test.ino) dùng để thử riêng, nhận lệnh qua Serial 115200, không in log và không kết nối MQTT. Dùng `a/s/d` thử servo, `r/0` bật relay 3 giây hoặc tắt, `1/2` bật hoặc tắt LED, `x` tắt các đầu ra.
 - Trên máy mới sao chép [secrets.example.h](firmware/garage/secrets.example.h) thành secrets.h. Đặt Wi-Fi 2,4 GHz và MQTT_HOST bằng IPv4 của card Wi-Fi laptop (ipconfig), không lấy vEthernet hoặc 127.0.0.1. Khi đổi IP, sửa rồi nạp lại.
 - Đấu dây khi tắt nguồn. Kiểm tra ECHO 5V qua chia áp xuống mức 3,3V. Dùng nguồn phù hợp cho servo, chung GND tín hiệu, relay nhận được logic 3,3V. Kiểm tra relay chưa nối tải và tháo tay barie khi thử góc lần đầu.
 
 | Tín hiệu | GPIO | Kiểm tra |
 |---|---|---|
 | HC-SR04 TRIG / ECHO | 8 / 9 | Thử vật gần và xa mốc 30 cm, rút tín hiệu để thử lỗi Echo khi đã tắt nguồn |
-| SG90 | 14 | OPEN/CLOSE ứng với 2.000/1.000 µs, chỉnh theo lắp đặt |
+| SG90 | 14 | OPEN giữ mốc 1.000 µs. CLOSE dùng 1.500 µs để thử quay 45° ngược chiều kim đồng hồ khi nhìn vào trục. Kiểm tra khi tháo thanh và hiệu chỉnh GATE_CLOSE_OFFSET_US theo servo thực tế. Chỉ chạy khi có lệnh. |
 | IN relay | 2 | Kích HIGH mặc định, đổi RELAY_ACTIVE_LOW nếu module kích LOW |
-| Quang trở AO | 3 | Đọc ADC 0–4095, đặt DARK_READS_LOW=false nếu ADC tăng khi che |
-| LED | 15 | LED rời nối tiếp 330 Ω. Thử ADC ≤1200 bật, ≥1800 tắt với hướng mặc định |
+| Quang trở AO | 3 | Đọc ADC mỗi 250 ms. Chỉnh DARK_THRESHOLD trong garage.ino. |
+| LED | 15 | LED rời nối tiếp 330 Ω. ADC > 3500 bật đèn, ADC ≤ 3500 tắt đèn. |
 | DHT11 DATA | 4 | Gửi nhiệt độ, độ ẩm mỗi 60 giây, thử lại sau 5 giây nếu lỗi |
 
 GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn định, kiểm tra mạch ngoài lúc reset. Một số bo dùng chung GPIO15 với LED có sẵn. Không đưa 5 V trực tiếp vào GPIO.
@@ -69,7 +69,7 @@ GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn đị
 | parking/device/status | Cờ online, Last Will khi mất kết nối |
 | parking/device/outputs | Lệnh đã áp dụng ở ESP32 và mức LED, chưa xác nhận vị trí thật |
 
-1. So sánh Serial, Debug parking/# và Dashboard. Có thể chạy `node node-red/distance.cjs` để xem riêng [khoảng cách](http://127.0.0.1:18921) trên laptop.
+1. So sánh Debug parking/# và Dashboard. Có thể chạy `node node-red/distance.cjs` để xem riêng [khoảng cách](http://127.0.0.1:18921) trên laptop.
 2. DHT11 → Node-RED → Supabase REST API (env_logs). Dashboard tự tải 1 giờ sau khi đăng nhập. Có thể chọn **1 giờ, 6 giờ, 24 giờ, 7 ngày** hoặc nhấn Tải lại để tải lại. Mỗi phiên có khoảng xem riêng. Biểu đồ giữ số đo cuối mỗi phút, gộp theo 10 phút hoặc 1 giờ nếu quá 360 điểm. Thống kê vẫn tính trên dữ liệu từng phút. Dashboard 2 cập nhật widget qua kết nối Socket.IO mỗi giây khi có thay đổi. Khi tải lại trang hoặc kết nối lại, cần đăng nhập lại.
 3. Khi vượt 38 °C, ntfy gửi một lần nếu thành công, cho phép cảnh báo lại sau khi về ≤38 °C. Thống kê Gmail đếm số mẫu vượt ngưỡng. Nhật ký giao diện chứa 50 kết quả gần nhất mỗi kênh trong phiên, Node-RED lưu alert_logs, email_logs và daily_reports.
 4. Khi Node-RED khởi động, backend tự đọc Supabase từ đầu 12 khoảng 5 phút đã khép lại đến hiện tại. Khoảng đang đo được giữ cho lượt tiếp theo. Mô hình nhận 12 trung vị từ cũ đến mới, trả 6 dự báo. Nếu thiếu khoảng thì chờ MQTT bổ sung, không tự điền. Nếu truy vấn lỗi thì thử lại mỗi phút. Khoảng xem lịch sử không thay đổi đầu vào AI. Chạy `node --test tests/history.test.cjs` để kiểm tra logic này.
