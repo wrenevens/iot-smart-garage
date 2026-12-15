@@ -31,8 +31,29 @@ test('Cách ly phiên, không truyền mật khẩu hay JWT, hủy phiên khi ng
   assert.ok(!events.some(e=>e._client.socketId==='b'&&e.payload===32))
   assert.ok(!JSON.stringify(events).includes(token))
   assert.ok(!JSON.stringify(events).includes('private123'))
+  assert.ok(!JSON.stringify(events).includes('a@example.com'))
+  assert.ok(!events.some(e=>['account','network','outputs','feedback'].includes(e.key)))
   await run('a','on')
+  assert.ok(events.some(e=>e.key==='toast'&&e.payload==='Đã chuyển lệnh tới MQTT.'))
   await run('a',undefined,'lost')
   await run('a','off')
   assert.deepEqual(calls,['login','history','command'])
+})
+
+test('Đăng ký thành công quay về đăng nhập, lỗi giữ nguyên trang',async()=>{
+  const events=[], calls=[]
+  const handle=createDashboard(async(action,{email})=>{
+    calls.push(action)
+    if (email==='taken@example.com') throw Object.assign(Error('API'),{status:400,detail:'Email đã đăng ký'})
+    return email==='confirm@example.com' ? {verify:true} : {token:'signup-token'}
+  })
+  for(const email of ['confirm@example.com','instant@example.com','taken@example.com']){
+    await handle({_client:{socketId:email},topic:'signup',payload:{email,password:'testing123',confirm:'testing123'}},
+      ()=>({}),(key,msg)=>events.push({key,...msg}))
+  }
+  const redirects=events.filter(e=>e.key==='control'&&e.payload.page==='Bãi xe thông minh')
+  assert.deepEqual(redirects.map(e=>e._client.socketId),['confirm@example.com','instant@example.com'])
+  assert.ok(events.some(e=>e._client.socketId==='taken@example.com'&&e.key==='notice'&&e.payload==='Email đã đăng ký'))
+  assert.deepEqual(calls,['signup','signup','signup'])
+  assert.doesNotMatch(JSON.stringify(events),/signup-token|testing123/)
 })

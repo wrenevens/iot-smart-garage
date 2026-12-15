@@ -2,7 +2,11 @@
 const nodemailer = require('nodemailer')
 const threshold = 38
 
-function createBackend(config = process.env, request = fetch, createTransport = nodemailer.createTransport) {
+function createBackend(
+  config = process.env,
+  request = fetch,
+  createTransport = nodemailer.createTransport,
+) {
   const root = (config.SUPABASE_URL || '').replace(/\/+$/, '')
   const key = config.SUPABASE_SECRET_KEY
 
@@ -10,7 +14,11 @@ function createBackend(config = process.env, request = fetch, createTransport = 
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(root) || !key)
       throw Error('Thiếu cấu hình Supabase')
     const headers = { apikey: key }
-    const options = { headers, redirect: 'error', signal: AbortSignal.timeout(8000) }
+    const options = {
+      headers,
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    }
     if (row) {
       headers['Content-Type'] = 'application/json'
       headers.Prefer = 'return=representation'
@@ -29,15 +37,24 @@ function createBackend(config = process.env, request = fetch, createTransport = 
   }
 
   function stamp(sent) {
-    return { status: sent ? 'sent' : 'failed', sent_at: sent ? new Date().toISOString() : null }
+    return {
+      status: sent ? 'sent' : 'failed',
+      sent_at: sent ? new Date().toISOString() : null,
+    }
   }
 
   // Preserve arrival order even if HTTP calls overlap or fail.
   let pending = Promise.resolve()
-  function save({temp, hum, at}) {
-    pending = pending.then(() => insert('env_logs', {
-      temp, hum, created_at: new Date(at).toISOString()
-    })).catch(() => null)
+  function save({ temp, hum, at }) {
+    pending = pending
+      .then(() =>
+        insert('env_logs', {
+          temp,
+          hum,
+          created_at: new Date(at).toISOString(),
+        }),
+      )
+      .catch(() => null)
     return pending
   }
 
@@ -47,30 +64,54 @@ function createBackend(config = process.env, request = fetch, createTransport = 
     if (/^[a-zA-Z0-9_-]{8,64}$/.test(topic)) {
       try {
         const response = await request('https://ntfy.sh/' + topic, {
-          method: 'POST', headers: { Priority: 'urgent', Title: 'Canh bao nhiet do ham xe' },
-          body: 'Hầm xe ' + temp.toFixed(1) + ' °C, vượt ngưỡng ' + threshold + ' °C.',
-          redirect: 'error', signal: AbortSignal.timeout(6000)
+          method: 'POST',
+          headers: { Priority: 'urgent', Title: 'Canh bao nhiet do ham xe' },
+          body:
+            'Hầm xe ' +
+            temp.toFixed(1) +
+            ' °C, vượt ngưỡng ' +
+            threshold +
+            ' °C.',
+          redirect: 'error',
+          signal: AbortSignal.timeout(6000),
         })
         sent = response.ok
         await response.body?.cancel()
-      } catch { /* A later hot sample can retry. */ }
+      } catch {
+        /* A later hot sample can retry. */
+      }
     }
-    const text = sent ? 'Hầm xe vượt ' + threshold + ' °C' : 'Chưa gửi được ntfy'
+    const text = sent
+      ? 'Hầm xe vượt ' + threshold + ' °C'
+      : 'Chưa gửi được ntfy'
     return { temp, sent, text }
   }
 
-  async function logAlert(logId, {sent, text}) {
-    await insert('alert_logs', { env_log_id: logId, threshold_c: threshold, message: text, ...stamp(sent) })
+  async function logAlert(logId, { sent, text }) {
+    await insert('alert_logs', {
+      env_log_id: logId,
+      threshold_c: threshold,
+      message: text,
+      ...stamp(sent),
+    })
   }
 
   async function recipients() {
     const emails = new Set()
     for (let page = 1; ; page++) {
-      const {users} = await api('/auth/v1/admin/users?page=' + page + '&per_page=100')
+      const { users } = await api(
+        '/auth/v1/admin/users?page=' + page + '&per_page=100',
+      )
       for (const u of users) {
+        if (u.app_metadata?.garage_role === 'demo') continue
         const address = u.email?.trim().toLowerCase()
-        if (address && /^[^\s,;<>@]+@[^\s,;<>@]+$/.test(address) && u.email_confirmed_at &&
-            !u.deleted_at && (!u.banned_until || Date.parse(u.banned_until) <= Date.now()))
+        if (
+          address &&
+          /^[^\s,;<>@]+@[^\s,;<>@]+$/.test(address) &&
+          u.email_confirmed_at &&
+          !u.deleted_at &&
+          (!u.banned_until || Date.parse(u.banned_until) <= Date.now())
+        )
           emails.add(address)
       }
       if (users.length < 100) return [...emails].sort()
@@ -82,21 +123,31 @@ function createBackend(config = process.env, request = fetch, createTransport = 
     const start = local.slice(0, 10) + 'T00:00:00+07:00'
     const end = new Date(at).toISOString()
     const day = local.slice(0, 10).split('-').reverse().join('/')
-    const subject = 'Bãi xe · Báo cáo ' + day + ' đến ' + local.slice(11, 16) + ' (UTC+7)'
+    const subject =
+      'Bãi xe · Báo cáo ' + day + ' đến ' + local.slice(11, 16) + ' (UTC+7)'
     const params = new URLSearchParams({
-      select: 'temp,hum', order: 'created_at.asc,id.asc', limit: 500
+      select: 'temp,hum',
+      order: 'created_at.asc,id.asc',
+      limit: 500,
     })
     params.append('created_at', 'gte.' + start)
     params.append('created_at', 'lt.' + end)
-    let n = 0, total = 0, humidity = 0, min = Infinity, max = -Infinity, hot = 0
+    let n = 0,
+      total = 0,
+      humidity = 0,
+      min = Infinity,
+      max = -Infinity,
+      hot = 0
     for (;;) {
       params.set('offset', n)
       const rows = await api('/rest/v1/env_logs?' + params)
       if (!Array.isArray(rows)) throw Error('Dữ liệu không hợp lệ')
       if (!rows.length) break
       for (const row of rows) {
-        const temp = Number(row.temp), hum = Number(row.hum)
-        if (!Number.isFinite(temp) || !Number.isFinite(hum)) throw Error('Số đo không hợp lệ')
+        const temp = Number(row.temp),
+          hum = Number(row.hum)
+        if (!Number.isFinite(temp) || !Number.isFinite(hum))
+          throw Error('Số đo không hợp lệ')
         min = Math.min(min, temp)
         max = Math.max(max, temp)
         total += temp
@@ -105,40 +156,81 @@ function createBackend(config = process.env, request = fetch, createTransport = 
         n++
       }
     }
-    const parts = n ? [n + ' mẫu', 'Thấp nhất ' + min.toFixed(1) + ' °C',
-      'Cao nhất ' + max.toFixed(1) + ' °C', 'Trung bình ' + (total / n).toFixed(1) + ' °C',
-      'Độ ẩm TB ' + (humidity / n).toFixed(1) + '%', hot + ' mẫu vượt ' + threshold + ' °C']
+    const parts = n
+      ? [
+          n + ' mẫu',
+          'Thấp nhất ' + min.toFixed(1) + ' °C',
+          'Cao nhất ' + max.toFixed(1) + ' °C',
+          'Trung bình ' + (total / n).toFixed(1) + ' °C',
+          'Độ ẩm TB ' + (humidity / n).toFixed(1) + '%',
+          hot + ' mẫu vượt ' + threshold + ' °C',
+        ]
       : ['Chưa có số đo trong ngày.']
     return { start, end, day, subject, parts }
   }
 
-  async function mail({start, end, day, subject, parts}) {
-    const user = config.GMAIL_USER, pass = config.GMAIL_APP_PASSWORD?.replace(/ /g, '')
-    if (!user || !pass) return {sent:false, day, text:'Thiếu cấu hình Gmail'}
+  async function mail({ start, end, day, subject, parts }) {
+    const user = config.GMAIL_USER,
+      pass = config.GMAIL_APP_PASSWORD?.replace(/ /g, '')
+    if (!user || !pass)
+      return { sent: false, day, text: 'Thiếu cấu hình Gmail' }
     const addresses = await recipients()
-    if (!addresses.length) return {sent:false, day, text:'Chưa có email xác nhận'}
-    const report = await insert('daily_reports', {period_start:start, period_end:end})
+    if (!addresses.length)
+      return { sent: false, day, text: 'Chưa có email xác nhận' }
+    const report = await insert('daily_reports', {
+      period_start: start,
+      period_end: end,
+    })
     const smtp = createTransport({
-      host: 'smtp.gmail.com', port: 465, secure: true, auth: {user, pass},
-      connectionTimeout: 12000, greetingTimeout: 12000, socketTimeout: 12000
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+      connectionTimeout: 12000,
+      greetingTimeout: 12000,
+      socketTimeout: 12000,
     })
     const summary = parts.join(' · ')
-    const html = '<h2>' + subject + '</h2><table border="1" cellpadding="8">' +
-      parts.map(part => '<tr><td>' + part + '</td></tr>').join('') + '</table>'
-    let count = 0, log_error = false
+    const html =
+      '<h2>' +
+      subject +
+      '</h2><table border="1" cellpadding="8">' +
+      parts.map((part) => '<tr><td>' + part + '</td></tr>').join('') +
+      '</table>'
+    let count = 0,
+      log_error = false
     for (const address of addresses) {
       let sent = false
       try {
-        const result = await smtp.sendMail({from:user, to:address, subject, text:summary, html})
+        const result = await smtp.sendMail({
+          from: user,
+          to: address,
+          subject,
+          text: summary,
+          html,
+        })
         sent = result.accepted.length > 0
         if (sent) count++
-      } catch { /* Record the failure and continue with the next recipient. */ }
+      } catch {
+        /* Record the failure and continue with the next recipient. */
+      }
       try {
-        await insert('email_logs', {report_id:report, recipient_email:address, subject, ...stamp(sent)})
-      } catch { log_error = true }
+        await insert('email_logs', {
+          report_id: report,
+          recipient_email: address,
+          subject,
+          ...stamp(sent),
+        })
+      } catch {
+        log_error = true
+      }
     }
-    return {sent:count === addresses.length, day, log_error,
-      text:'Gửi ' + count + '/' + addresses.length + ' · ' + summary}
+    return {
+      sent: count === addresses.length,
+      day,
+      log_error,
+      text: 'Gửi ' + count + '/' + addresses.length + ' · ' + summary,
+    }
   }
 
   return { threshold, save, notify, logAlert, summarize, mail }

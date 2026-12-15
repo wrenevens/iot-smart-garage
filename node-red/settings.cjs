@@ -10,6 +10,6 @@ module.exports = {
   functionGlobalContext: {
     ...base.functionGlobalContext,
     garageDashboard: require('./dashboard.cjs').createDashboard(),
-    garageBackend: require('./backend.cjs').createBackend()
-  }
+    garageBackend: require('./backend.cjs').createBackend(),
+  },
 }

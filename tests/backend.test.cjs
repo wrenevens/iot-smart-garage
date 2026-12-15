@@ -30,6 +30,7 @@ function harness(options = {}) {
       return ok({users:[u,u,{email:'unconfirmed@example.com'},
         {...u,email:'blocked@example.com',banned_until:'2099-01-01'},
         {...u,email:'removed@example.com',deleted_at:'2026-01-01'},
+        {...u,email:'demo@example.com',app_metadata:{garage_role:'demo'}},
         {...u,email:'b@example.com'}]})
     }
     queries.push(searchParams)

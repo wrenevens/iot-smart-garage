@@ -1,5 +1,12 @@
 {
+  "scripts": {
+    "format": "prettier --write \"*.cjs\"",
+    "format:check": "prettier --check \"*.cjs\""
+  },
   "dependencies": {
     "nodemailer": "10.4.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
   }
 }

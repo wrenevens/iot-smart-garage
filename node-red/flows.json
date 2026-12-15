@@ -53,7 +53,10 @@
             "ui-text",
             "ui-chart",
             "ui-table",
-            "ui-gauge"
+            "ui-gauge",
+            "ui-dropdown",
+            "ui-notification",
+            "ui-spacer"
         ],
         "showPathInSidebar": false,
         "headerContent": "page",
@@ -70,17 +73,17 @@
         "name": "Garage • Xanh",
         "colors": {
             "surface": "#ffffff",
-            "primary": "#006959",
-            "bgPage": "#edf3f4",
+            "primary": "#007cb6",
+            "bgPage": "#eff5fa",
             "groupBg": "#ffffff",
-            "groupOutline": "#d9e6e6"
+            "groupOutline": "#dce7f0"
         },
         "sizes": {
             "density": "default",
-            "pagePadding": "16px",
+            "pagePadding": "18px",
             "groupGap": "16px",
-            "groupBorderRadius": "12px",
-            "widgetGap": "10px"
+            "groupBorderRadius": "14px",
+            "widgetGap": "12px"
         }
     },
     {
@@ -94,13 +97,18 @@
         "theme": "garage_theme",
         "breakpoints": [
             {
-                "name": "Điện thoại",
+                "name": "Mobile",
                 "px": 0,
-                "cols": 6
+                "cols": 4
             },
             {
-                "name": "Máy tính",
-                "px": 900,
+                "name": "Tablet",
+                "px": 721,
+                "cols": 8
+            },
+            {
+                "name": "Desktop",
+                "px": 1151,
                 "cols": 12
             }
         ],
@@ -966,7 +974,7 @@
             {
                 "key": "email",
                 "label": "Email",
-                "type": "text",
+                "type": "email",
                 "required": true
             },
             {
@@ -1020,10 +1028,10 @@
         "id": "signup",
         "type": "ui-group",
         "name": "Tạo tài khoản",
-        "page": "garage_page",
+        "page": "garage_signup_page",
         "width": "6",
         "height": "1",
-        "order": 2,
+        "order": 1,
         "showTitle": true,
         "className": "",
         "visible": true,
@@ -1046,12 +1054,18 @@
             {
                 "key": "email",
                 "label": "Email",
-                "type": "text",
+                "type": "email",
                 "required": true
             },
             {
                 "key": "password",
                 "label": "Mật khẩu",
+                "type": "password",
+                "required": true
+            },
+            {
+                "key": "confirm",
+                "label": "Xác nhận mật khẩu",
                 "type": "password",
                 "required": true
             }
@@ -1076,77 +1090,27 @@
         "type": "ui-group",
         "name": "Tổng quan",
         "page": "garage_page",
-        "width": "6",
+        "width": "12",
         "height": "1",
-        "order": 3,
-        "showTitle": true,
-        "className": "",
+        "order": 2,
+        "showTitle": false,
+        "className": "bg-transparent border-0",
         "visible": false,
         "disabled": false,
         "groupType": "default"
-    },
-    {
-        "id": "w_account",
-        "type": "ui-text",
-        "z": "garage_widgets",
-        "name": "Tài khoản",
-        "group": "overview",
-        "order": 1,
-        "width": 6,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "Tài khoản",
-        "format": "{{msg.payload}}",
-        "value": "payload",
-        "valueType": "msg",
-        "layout": "row-spread",
-        "wrapText": true,
-        "style": false,
-        "fontSize": 16,
-        "x": 900,
-        "y": 220,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "w_network",
-        "type": "ui-text",
-        "z": "garage_widgets",
-        "name": "Kết nối",
-        "group": "overview",
-        "order": 2,
-        "width": 6,
-        "height": 2,
-        "className": "",
-        "passthru": false,
-        "label": "Kết nối",
-        "format": "{{msg.payload}}",
-        "value": "payload",
-        "valueType": "msg",
-        "layout": "row-spread",
-        "wrapText": true,
-        "style": false,
-        "fontSize": 16,
-        "x": 900,
-        "y": 270,
-        "wires": [
-            []
-        ]
     },
     {
         "id": "w_entry",
         "type": "ui-text",
         "z": "garage_widgets",
         "name": "Lối vào",
-        "group": "overview",
-        "order": 3,
-        "width": 6,
+        "group": "gate",
+        "order": 2,
+        "width": 4,
         "height": 1,
         "className": "",
         "passthru": false,
-        "label": "Lối vào",
+        "label": "Cổng vào",
         "format": "{{msg.payload}}",
         "value": "payload",
         "valueType": "msg",
@@ -1161,38 +1125,13 @@
         ]
     },
     {
-        "id": "w_outputs",
-        "type": "ui-text",
-        "z": "garage_widgets",
-        "name": "ESP32",
-        "group": "overview",
-        "order": 4,
-        "width": 6,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "ESP32",
-        "format": "{{msg.payload}}",
-        "value": "payload",
-        "valueType": "msg",
-        "layout": "row-spread",
-        "wrapText": true,
-        "style": false,
-        "fontSize": 16,
-        "x": 900,
-        "y": 370,
-        "wires": [
-            []
-        ]
-    },
-    {
         "id": "w_logout",
         "type": "ui-button",
         "z": "garage_widgets",
         "name": "Đăng xuất",
         "group": "overview",
-        "order": 5,
-        "width": 6,
+        "order": 2,
+        "width": 2,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1201,8 +1140,8 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#42576a",
+        "icon": "logout",
+        "buttonColor": "#355875",
         "textColor": "#ffffff",
         "iconPosition": "left",
         "topic": "logout",
@@ -1218,11 +1157,11 @@
     {
         "id": "controls",
         "type": "ui-group",
-        "name": "Điều khiển",
+        "name": "Điều khiển thiết bị",
         "page": "garage_page",
-        "width": "6",
+        "width": "4",
         "height": "1",
-        "order": 4,
+        "order": 5,
         "showTitle": true,
         "className": "",
         "visible": false,
@@ -1235,8 +1174,8 @@
         "z": "garage_widgets",
         "name": "Mở barie",
         "group": "controls",
-        "order": 1,
-        "width": 3,
+        "order": 2,
+        "width": 2,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1245,8 +1184,8 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
+        "icon": "arrow-up",
+        "buttonColor": "#0878b6",
         "textColor": "#ffffff",
         "iconPosition": "left",
         "topic": "open",
@@ -1265,8 +1204,8 @@
         "z": "garage_widgets",
         "name": "Đóng barie",
         "group": "controls",
-        "order": 2,
-        "width": 3,
+        "order": 3,
+        "width": 2,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1275,8 +1214,8 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#42576a",
+        "icon": "arrow-down",
+        "buttonColor": "#31556f",
         "textColor": "#ffffff",
         "iconPosition": "left",
         "topic": "close",
@@ -1295,8 +1234,8 @@
         "z": "garage_widgets",
         "name": "Bật quạt",
         "group": "controls",
-        "order": 3,
-        "width": 3,
+        "order": 5,
+        "width": 2,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1305,8 +1244,8 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
+        "icon": "fan",
+        "buttonColor": "#087b69",
         "textColor": "#ffffff",
         "iconPosition": "left",
         "topic": "on",
@@ -1325,8 +1264,8 @@
         "z": "garage_widgets",
         "name": "Tắt quạt",
         "group": "controls",
-        "order": 4,
-        "width": 3,
+        "order": 6,
+        "width": 2,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1335,8 +1274,8 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#42576a",
+        "icon": "fan-off",
+        "buttonColor": "#31556f",
         "textColor": "#ffffff",
         "iconPosition": "left",
         "topic": "off",
@@ -1353,14 +1292,14 @@
         "id": "w_last",
         "type": "ui-text",
         "z": "garage_widgets",
-        "name": "Ghi nhận gần nhất",
+        "name": "Lệnh barie",
         "group": "controls",
-        "order": 5,
-        "width": 6,
+        "order": 1,
+        "width": 4,
         "height": 1,
         "className": "",
         "passthru": false,
-        "label": "Ghi nhận gần nhất",
+        "label": "Barie",
         "format": "{{msg.payload}}",
         "value": "payload",
         "valueType": "msg",
@@ -1375,38 +1314,13 @@
         ]
     },
     {
-        "id": "w_feedback",
-        "type": "ui-text",
-        "z": "garage_widgets",
-        "name": "Thông báo",
-        "group": "controls",
-        "order": 6,
-        "width": 6,
-        "height": 2,
-        "className": "",
-        "passthru": false,
-        "label": "Phản hồi",
-        "format": "{{msg.payload}}",
-        "value": "payload",
-        "valueType": "msg",
-        "layout": "row-spread",
-        "wrapText": true,
-        "style": false,
-        "fontSize": 16,
-        "x": 900,
-        "y": 470,
-        "wires": [
-            []
-        ]
-    },
-    {
         "id": "climate",
         "type": "ui-group",
         "name": "Môi trường hầm xe",
         "page": "garage_page",
-        "width": "6",
+        "width": "4",
         "height": "1",
-        "order": 5,
+        "order": 4,
         "showTitle": true,
         "className": "",
         "visible": false,
@@ -1420,7 +1334,7 @@
         "name": "Nhiệt độ",
         "group": "climate",
         "order": 1,
-        "width": 3,
+        "width": 2,
         "height": 4,
         "className": "",
         "passthru": false,
@@ -1464,7 +1378,7 @@
         "name": "Độ ẩm",
         "group": "climate",
         "order": 2,
-        "width": 3,
+        "width": 2,
         "height": 4,
         "className": "",
         "passthru": false,
@@ -1500,7 +1414,7 @@
         "name": "DHT11",
         "group": "climate",
         "order": 3,
-        "width": 6,
+        "width": 4,
         "height": 1,
         "className": "",
         "passthru": false,
@@ -1521,11 +1435,11 @@
     {
         "id": "forecast",
         "type": "ui-group",
-        "name": "Dự báo 30 phút",
+        "name": "Dự báo 30 phút tới",
         "page": "garage_page",
-        "width": "6",
+        "width": "4",
         "height": "1",
-        "order": 6,
+        "order": 7,
         "showTitle": true,
         "className": "",
         "visible": false,
@@ -1539,7 +1453,7 @@
         "name": "Xu hướng",
         "group": "forecast",
         "order": 1,
-        "width": 6,
+        "width": 4,
         "height": 2,
         "className": "",
         "passthru": false,
@@ -1564,11 +1478,11 @@
         "name": "Nhiệt độ dự báo",
         "group": "forecast",
         "order": 2,
-        "width": 6,
-        "height": 5,
+        "width": 4,
+        "height": 4,
         "className": "",
         "passthru": false,
-        "label": "Nhiệt độ dự báo",
+        "label": "",
         "chartType": "line",
         "category": "Nhiệt độ",
         "categoryType": "str",
@@ -1613,9 +1527,9 @@
         "type": "ui-group",
         "name": "Lịch sử nhiệt độ",
         "page": "garage_page",
-        "width": "6",
+        "width": "4",
         "height": "1",
-        "order": 7,
+        "order": 6,
         "showTitle": true,
         "className": "",
         "visible": false,
@@ -1623,132 +1537,12 @@
         "groupType": "default"
     },
     {
-        "id": "w_1",
-        "type": "ui-button",
-        "z": "garage_widgets",
-        "name": "1 giờ",
-        "group": "history",
-        "order": 1,
-        "width": 1,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "1 giờ",
-        "payload": "1",
-        "payloadType": "str",
-        "enableClick": true,
-        "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
-        "textColor": "#ffffff",
-        "iconPosition": "left",
-        "topic": "1",
-        "topicType": "str",
-        "x": 165,
-        "y": 470,
-        "wires": [
-            [
-                "widget_router"
-            ]
-        ]
-    },
-    {
-        "id": "w_6",
-        "type": "ui-button",
-        "z": "garage_widgets",
-        "name": "6 giờ",
-        "group": "history",
-        "order": 2,
-        "width": 1,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "6 giờ",
-        "payload": "6",
-        "payloadType": "str",
-        "enableClick": true,
-        "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
-        "textColor": "#ffffff",
-        "iconPosition": "left",
-        "topic": "6",
-        "topicType": "str",
-        "x": 165,
-        "y": 520,
-        "wires": [
-            [
-                "widget_router"
-            ]
-        ]
-    },
-    {
-        "id": "w_24",
-        "type": "ui-button",
-        "z": "garage_widgets",
-        "name": "24 giờ",
-        "group": "history",
-        "order": 3,
-        "width": 1,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "24 giờ",
-        "payload": "24",
-        "payloadType": "str",
-        "enableClick": true,
-        "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
-        "textColor": "#ffffff",
-        "iconPosition": "left",
-        "topic": "24",
-        "topicType": "str",
-        "x": 165,
-        "y": 570,
-        "wires": [
-            [
-                "widget_router"
-            ]
-        ]
-    },
-    {
-        "id": "w_168",
-        "type": "ui-button",
-        "z": "garage_widgets",
-        "name": "7 ngày",
-        "group": "history",
-        "order": 4,
-        "width": 1,
-        "height": 1,
-        "className": "",
-        "passthru": false,
-        "label": "7 ngày",
-        "payload": "168",
-        "payloadType": "str",
-        "enableClick": true,
-        "emulateClick": false,
-        "icon": "",
-        "buttonColor": "#006959",
-        "textColor": "#ffffff",
-        "iconPosition": "left",
-        "topic": "168",
-        "topicType": "str",
-        "x": 165,
-        "y": 620,
-        "wires": [
-            [
-                "widget_router"
-            ]
-        ]
-    },
-    {
         "id": "w_refresh",
         "type": "ui-button",
         "z": "garage_widgets",
         "name": "Tải lại",
         "group": "history",
-        "order": 5,
+        "order": 2,
         "width": 2,
         "height": 1,
         "className": "",
@@ -1758,7 +1552,7 @@
         "payloadType": "str",
         "enableClick": true,
         "emulateClick": false,
-        "icon": "",
+        "icon": "refresh",
         "buttonColor": "#006959",
         "textColor": "#ffffff",
         "iconPosition": "left",
@@ -1778,8 +1572,8 @@
         "z": "garage_widgets",
         "name": "Khoảng xem",
         "group": "history",
-        "order": 6,
-        "width": 6,
+        "order": 4,
+        "width": 4,
         "height": 2,
         "className": "",
         "passthru": false,
@@ -1803,12 +1597,12 @@
         "z": "garage_widgets",
         "name": "Nhiệt độ đã đo",
         "group": "history",
-        "order": 7,
-        "width": 6,
-        "height": 5,
+        "order": 3,
+        "width": 4,
+        "height": 4,
         "className": "",
         "passthru": false,
-        "label": "Nhiệt độ đã đo",
+        "label": "",
         "chartType": "line",
         "category": "Nhiệt độ",
         "categoryType": "str",
@@ -1853,7 +1647,7 @@
         "type": "ui-group",
         "name": "Trợ lý Gemini",
         "page": "garage_page",
-        "width": "6",
+        "width": "4",
         "height": "1",
         "order": 8,
         "showTitle": true,
@@ -1868,8 +1662,8 @@
         "z": "garage_widgets",
         "name": "Gửi câu hỏi",
         "group": "chat",
-        "order": 1,
-        "width": 6,
+        "order": 2,
+        "width": 4,
         "height": 0,
         "className": "",
         "passthru": false,
@@ -1877,8 +1671,8 @@
         "options": [
             {
                 "key": "question",
-                "label": "Hỏi về bãi xe",
-                "type": "text",
+                "label": "Câu hỏi về bãi xe",
+                "type": "multiline",
                 "required": true
             }
         ],
@@ -1903,20 +1697,34 @@
         "z": "garage_widgets",
         "name": "Hội thoại",
         "group": "chat",
-        "order": 2,
-        "width": 6,
-        "height": 6,
+        "order": 1,
+        "width": 4,
+        "height": 4,
         "className": "",
         "passthru": false,
-        "label": "Hội thoại",
-        "autocols": true,
-        "columns": [],
-        "maxrows": 50,
+        "label": "",
+        "autocols": false,
+        "columns": [
+            {
+                "key": "speaker",
+                "title": "Người gửi",
+                "type": "text",
+                "align": "start",
+                "width": "84px"
+            },
+            {
+                "key": "text",
+                "title": "Nội dung",
+                "type": "text",
+                "align": "start"
+            }
+        ],
+        "maxrows": 0,
         "action": "replace",
         "selectionType": "none",
         "showSearch": false,
         "mobileBreakpoint": "sm",
-        "mobileBreakpointType": "defaults",
+        "mobileBreakpointType": "none",
         "x": 900,
         "y": 870,
         "wires": [
@@ -2048,16 +1856,12 @@
         "name": "Phiên và dữ liệu Dashboard",
         "x": 515,
         "y": 525,
-        "outputs": 18,
+        "outputs": 17,
         "outputLabels": [
             "control",
             "notice",
-            "account",
-            "network",
             "entry",
-            "outputs",
             "last",
-            "feedback",
             "temperature",
             "humidity",
             "reading",
@@ -2067,37 +1871,29 @@
             "measured",
             "dialog",
             "alerts",
-            "emails"
+            "emails",
+            "distance",
+            "fanLast",
+            "toast"
         ],
         "timeout": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "func": "const keys = [\"control\",\"notice\",\"account\",\"network\",\"entry\",\"outputs\",\"last\",\"feedback\",\"temperature\",\"humidity\",\"reading\",\"trend\",\"predicted\",\"range\",\"measured\",\"dialog\",\"alerts\",\"emails\"]\nawait global.get('garageDashboard')(msg, () => global.get('garage19'), (key, data) => {\n    node.send(keys.map(k => k === key ? data : null))\n})",
+        "func": "const keys = [\"control\",\"notice\",\"entry\",\"last\",\"temperature\",\"humidity\",\"reading\",\"trend\",\"predicted\",\"range\",\"measured\",\"dialog\",\"alerts\",\"emails\",\"distance\",\"fanLast\",\"toast\"]\nawait global.get('garageDashboard')(msg, () => global.get('garage19'), (key, data) => {\n    node.send(keys.map(k => k === key ? data : null))\n})",
         "wires": [
             [
                 "w_control"
             ],
             [
-                "w_notice"
-            ],
-            [
-                "w_account"
-            ],
-            [
-                "w_network"
+                "w_notice",
+                "w_signup_notice"
             ],
             [
                 "w_entry"
             ],
             [
-                "w_outputs"
-            ],
-            [
                 "w_last"
-            ],
-            [
-                "w_feedback"
             ],
             [
                 "w_temperature"
@@ -2128,7 +1924,369 @@
             ],
             [
                 "w_emails"
+            ],
+            [
+                "w_distance"
+            ],
+            [
+                "w_fan_last"
+            ],
+            [
+                "w_signup_toast"
             ]
         ]
+    },
+    {
+        "id": "garage_signup_page",
+        "type": "ui-page",
+        "name": "Đăng ký tài khoản",
+        "ui": "garage_base",
+        "path": "/signup",
+        "icon": "account-plus-outline",
+        "layout": "grid",
+        "theme": "garage_theme",
+        "breakpoints": [
+            {
+                "name": "Mobile",
+                "px": 0,
+                "cols": 4
+            },
+            {
+                "name": "Tablet",
+                "px": 721,
+                "cols": 8
+            },
+            {
+                "name": "Desktop",
+                "px": 1151,
+                "cols": 12
+            }
+        ],
+        "order": 2,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "gate",
+        "type": "ui-group",
+        "name": "Giám sát cổng vào",
+        "page": "garage_page",
+        "width": "4",
+        "height": "1",
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": false,
+        "disabled": false,
+        "groupType": "default"
+    },
+    {
+        "id": "garage_widgets_page",
+        "type": "ui-page",
+        "name": "Dashboard FlowFuse",
+        "ui": "garage_base",
+        "path": "/widgets",
+        "icon": "view-dashboard-outline",
+        "layout": "grid",
+        "theme": "garage_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 12
+            }
+        ],
+        "order": 3,
+        "className": "garage-native-page",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "garage_widgets_redirect",
+        "type": "ui-group",
+        "name": "Bãi đậu xe thông minh",
+        "page": "garage_widgets_page",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default"
+    },
+    {
+        "id": "garage_widgets_main_link",
+        "type": "ui-button",
+        "z": "garage_widgets",
+        "group": "garage_widgets_redirect",
+        "name": "Mở dashboard",
+        "label": "Mở dashboard",
+        "order": 1,
+        "width": 12,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "garage_page",
+        "payloadType": "navigate",
+        "topic": "",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "enablePointerup": false,
+        "x": 1060,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_signup_link",
+        "type": "ui-button",
+        "z": "garage_widgets",
+        "group": "login",
+        "name": "Tạo tài khoản",
+        "label": "Tạo tài khoản",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "garage_signup_page",
+        "payloadType": "navigate",
+        "topic": "",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "enablePointerup": false,
+        "x": 165,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_signin_link",
+        "type": "ui-button",
+        "z": "garage_widgets",
+        "group": "signup",
+        "name": "Về đăng nhập",
+        "label": "Về đăng nhập",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "garage_page",
+        "payloadType": "navigate",
+        "topic": "",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "enablePointerup": false,
+        "x": 165,
+        "y": 225,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_signup_notice",
+        "type": "ui-text",
+        "z": "garage_widgets",
+        "name": "Tài khoản",
+        "group": "signup",
+        "order": 3,
+        "width": 6,
+        "height": 2,
+        "className": "",
+        "passthru": false,
+        "label": "Tài khoản",
+        "format": "{{msg.payload}}",
+        "value": "payload",
+        "valueType": "msg",
+        "layout": "row-spread",
+        "wrapText": true,
+        "style": false,
+        "fontSize": 16,
+        "x": 900,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_signup_toast",
+        "type": "ui-notification",
+        "z": "garage_widgets",
+        "ui": "garage_base",
+        "position": "top right",
+        "colorDefault": true,
+        "color": null,
+        "displayTime": "5",
+        "showCountdown": true,
+        "outputs": 1,
+        "allowDismiss": true,
+        "dismissText": "Đóng",
+        "allowConfirm": false,
+        "confirmText": "",
+        "raw": false,
+        "className": "",
+        "name": "Kết quả theo phiên",
+        "x": 900,
+        "y": 1030,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_distance",
+        "type": "ui-gauge",
+        "z": "garage_widgets",
+        "name": "Khoảng cách",
+        "group": "gate",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 4,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "rounded",
+        "title": "Khoảng cách",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "cm",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": 0,
+                "color": "#137c73",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": 200,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 900,
+        "y": 1060,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_fan_last",
+        "type": "ui-text",
+        "z": "garage_widgets",
+        "name": "Lệnh quạt",
+        "group": "controls",
+        "order": 4,
+        "width": 4,
+        "height": 1,
+        "className": "",
+        "passthru": false,
+        "label": "Quạt thông gió",
+        "format": "{{msg.payload}}",
+        "value": "payload",
+        "valueType": "msg",
+        "layout": "row-spread",
+        "wrapText": true,
+        "style": false,
+        "fontSize": 16,
+        "x": 900,
+        "y": 1090,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "w_range_select",
+        "type": "ui-dropdown",
+        "z": "garage_widgets",
+        "group": "history",
+        "name": "Khoảng xem",
+        "label": "Khoảng xem",
+        "tooltip": "",
+        "order": 1,
+        "width": 2,
+        "height": 1,
+        "multiple": false,
+        "chips": false,
+        "clearable": false,
+        "options": [
+            {
+                "label": "1 giờ",
+                "value": 1,
+                "type": "num"
+            },
+            {
+                "label": "6 giờ",
+                "value": 6,
+                "type": "num"
+            },
+            {
+                "label": "24 giờ",
+                "value": 24,
+                "type": "num"
+            },
+            {
+                "label": "7 ngày",
+                "value": 168,
+                "type": "num"
+            }
+        ],
+        "payload": "",
+        "topic": "range",
+        "topicType": "str",
+        "className": "",
+        "typeIsComboBox": false,
+        "msgTrigger": "onChange",
+        "x": 165,
+        "y": 480,
+        "wires": [
+            [
+                "widget_router"
+            ]
+        ]
+    },
+    {
+        "id": "w_logout_spacer",
+        "type": "ui-spacer",
+        "z": "garage_widgets",
+        "group": "overview",
+        "name": "Khoảng trống trước nút đăng xuất",
+        "order": 1,
+        "width": 10,
+        "height": 1,
+        "className": "",
+        "x": 165,
+        "y": 265,
+        "wires": []
     }
 ]

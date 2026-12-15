@@ -1,22 +1,36 @@
 // Trang kiểm tra cục bộ, chỉ đọc bản tin gắn source của firmware HC-SR04.
 const http = require('node:http')
 const path = require('node:path')
-const mqtt = require(require.resolve('mqtt', { paths: [
-  __dirname, path.join(process.env.APPDATA || '', 'npm/node_modules/node-red')
-]}))
+const mqtt = require(
+  require.resolve('mqtt', {
+    paths: [
+      __dirname,
+      path.join(process.env.APPDATA || '', 'npm/node_modules/node-red'),
+    ],
+  }),
+)
 const topic = 'parking/entry/distance'
 const client = mqtt.connect('mqtt://127.0.0.1:1883')
 let ready = false
 let last = null
-client.on('connect', () => client.subscribe(topic, (err, grants) => {
-  ready = !err && grants?.[0]?.qos === 0
-}))
-client.on('close', () => { ready = false; last = null })
-client.on('error', err => console.error(err.message))
+client.on('connect', () =>
+  client.subscribe(topic, (err, grants) => {
+    ready = !err && grants?.[0]?.qos === 0
+  }),
+)
+client.on('close', () => {
+  ready = false
+  last = null
+})
+client.on('error', (err) => console.error(err.message))
 client.on('message', (_, bytes, packet) => {
   if (packet.retain || bytes.length > 512) return
   let p
-  try { p = JSON.parse(bytes.toString()) } catch { return }
+  try {
+    p = JSON.parse(bytes.toString())
+  } catch {
+    return
+  }
   if (p?.source !== 'hc-sr04') return
   if (p.error === 'no_echo' || p.error === 'out_of_range') {
     last = { error: p.error, at: Date.now() }
@@ -51,13 +65,23 @@ async function update(){
 }
 update()
 </script></html>`
-http.createServer((req,res) => {
-  res.setHeader('Cache-Control','no-store')
-  if (req.url === '/state') {
-    res.setHeader('Content-Type','application/json')
-    return res.end(JSON.stringify({ready,last:last && Date.now()-last.at<5000 ? last : null}))
-  }
-  if (req.url !== '/') { res.writeHead(404); return res.end() }
-  res.setHeader('Content-Type','text/html; charset=utf-8')
-  res.end(page)
-}).listen(18921,'127.0.0.1',()=>console.log('http://127.0.0.1:18921'))
+http
+  .createServer((req, res) => {
+    res.setHeader('Cache-Control', 'no-store')
+    if (req.url === '/state') {
+      res.setHeader('Content-Type', 'application/json')
+      return res.end(
+        JSON.stringify({
+          ready,
+          last: last && Date.now() - last.at < 5000 ? last : null,
+        }),
+      )
+    }
+    if (req.url !== '/') {
+      res.writeHead(404)
+      return res.end()
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.end(page)
+  })
+  .listen(18921, '127.0.0.1', () => console.log('http://127.0.0.1:18921'))

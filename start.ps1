@@ -4,7 +4,7 @@ Set-Location $PSScriptRoot
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $red = Join-Path $env:APPDATA 'npm\node_modules\node-red\red.js'
 $flow = Join-Path $PSScriptRoot 'node-red\flows.json'
-foreach ($file in @($python,$red,$flow,'node-red\.env')) {
+foreach ($file in @($python,$red,$flow,'.env')) {
     if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" }
 }
 if (Get-NetTCPConnection -State Listen -LocalPort 1880,8000 -ErrorAction SilentlyContinue) {
@@ -19,7 +19,7 @@ New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $api = Start-Process -FilePath $python -ArgumentList '-m uvicorn ai.main:app --host 127.0.0.1 --port 8000' -WindowStyle Hidden -PassThru -RedirectStandardError "$logs\api.log"
 try {
     Write-Host 'Dashboard: http://127.0.0.1:1880/ui/garage'
-    node --env-file=node-red/.env $red --settings "$PSScriptRoot\node-red\settings.cjs" -D uiHost=127.0.0.1 $flow
+    node --env-file=.env $red --settings "$PSScriptRoot\node-red\settings.cjs" -D uiHost=127.0.0.1 $flow
 } finally {
     if (!$api.HasExited) { Stop-Process -Id $api.Id }
 }
