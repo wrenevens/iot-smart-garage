@@ -9,6 +9,7 @@ module.exports = {
   userDir,
   functionGlobalContext: {
     ...base.functionGlobalContext,
+    garageDashboard: require('./dashboard.cjs').createDashboard(),
     garageBackend: require('./backend.cjs').createBackend()
   }
 }
