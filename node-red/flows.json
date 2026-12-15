@@ -9,7 +9,7 @@
         "id": "garage_services",
         "type": "tab",
         "label": "Dữ liệu và dịch vụ",
-        "info": "Nơi ghép các luồng backend của nhóm."
+        "info": "Node-RED ghi Supabase, xét ngưỡng và gửi ntfy, tổng hợp báo cáo qua Gmail SMTP. FastAPI chỉ dự báo nhiệt độ."
     },
     {
         "id": "parking_lab",
@@ -135,6 +135,7 @@
         "url": "/garage-api/:action",
         "method": "post",
         "upload": false,
+        "skipBodyParsing": false,
         "swaggerDoc": "",
         "x": 155,
         "y": 160,
@@ -349,6 +350,92 @@
         "wires": []
     },
     {
+        "id": "garage_query",
+        "type": "function",
+        "z": "garage_dashboard",
+        "name": "Khoảng xem / khởi động",
+        "func": "// Dùng cùng mốc kết thúc và thứ tự ổn định cho tất cả các trang.\nconst root=String(env.get('SUPABASE_URL')||'').replace(/\\/+$/,'')\nconst secret=env.get('SUPABASE_SECRET_KEY')\nconst device=env.get('GARAGE_DEVICE_ID')\nconst restore=!msg.req\nconst hours=restore?1:(msg.input?.hours??1)\nfunction reject(code,error){\n if(restore){node.status({fill:'red',shape:'ring',text:error});return}\n msg.statusCode=code\n msg.payload={error}\n msg.headers={'cache-control':'no-store'}\n return [null,msg]\n}\nif(![1,6,24,168].includes(hours))return reject(400,'Khoảng thời gian không hợp lệ.')\nif(!secret||!device||!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(root))return reject(503,'Thiếu cấu hình Supabase hoặc mã thiết bị.')\nconst end=Date.now()\n// Phục hồi cả 12 khoảng đã khép và phần đầu của khoảng hiện tại.\nconst start=(restore?Math.floor(end/300000)*300000:end)-hours*3600000\nmsg.range={hours,start,end,restore,rows:[],offset:0}\nmsg.baseUrl=root+'/rest/v1/env_logs?select=created_at,temp&order=created_at.desc,id.desc&limit=1000&device_id=eq.'+encodeURIComponent(device)+'&created_at=gte.'+encodeURIComponent(new Date(start).toISOString())+'&created_at=lte.'+encodeURIComponent(new Date(end).toISOString())\nmsg.url=msg.baseUrl+'&offset=0'\nmsg.headers={apikey:secret,Prefer:'count=exact'}\nif(secret.startsWith('eyJ'))msg.headers.authorization='Bearer '+secret\nmsg.method='GET'\nmsg.requestTimeout=12000\ndelete msg.payload\ndelete msg.statusCode\nreturn [msg,null]",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 365,
+        "y": 240,
+        "wires": [
+            [
+                "garage_db"
+            ],
+            [
+                "garage_response"
+            ]
+        ]
+    },
+    {
+        "id": "garage_live",
+        "type": "function",
+        "z": "garage_dashboard",
+        "name": "Trực tiếp • SSE",
+        "func": "// Chỉ nhánh đã xác thực mới có msg.res. Link từ MQTT chỉ phát sự kiện.\nconst clients=context.get('clients')||new Set()\nif(!msg.res){\n for(const c of clients)c.push(false)\n return\n}\nconst res=msg.res._res\nif(res.destroyed||res.writableEnded)return\nres.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'})\nconst canControl=msg.canControl\nconst c={push(full){\n if(res.destroyed||res.writableEnded||res.writableNeedDrain)return\n const s=global.get('garage19')||{}\n const data=full?{alerts:[],emails:[],history:[],online:false,...s,canControl}:\n  {entry:s.entry,env:s.env,online:s.online,deviceOnline:s.deviceOnline,outputs:s.outputs||null,gate:s.gate,fan:s.fan,forecast:s.forecast||null,forecastInfo:s.forecastInfo}\n res.write('data: '+JSON.stringify({full,data})+'\\n\\n')\n}}\nclients.add(c)\ncontext.set('clients',clients)\nconst beat=setInterval(()=>c.push(true),5000)\nconst expiry=setTimeout(()=>res.end(),msg.liveMs)\nc.close=()=>{clearInterval(beat);clearTimeout(expiry);clients.delete(c);if(!res.writableEnded)res.end()}\nres.once('close',c.close)\nc.push(true)",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "for(const c of context.get('clients')||[])c.close();context.set('clients',null)",
+        "libs": [],
+        "x": 1090,
+        "y": 440,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "garage_live_in",
+        "type": "link in",
+        "z": "garage_dashboard",
+        "name": "Phát trạng thái",
+        "links": [
+            "garage_live_out"
+        ],
+        "x": 965,
+        "y": 480,
+        "wires": [
+            [
+                "garage_live"
+            ]
+        ]
+    },
+    {
+        "id": "garage_boot_in",
+        "type": "link in",
+        "z": "garage_dashboard",
+        "name": "Nạp 12 khoảng 5 phút",
+        "links": [
+            "garage_boot_out"
+        ],
+        "x": 195,
+        "y": 240,
+        "wires": [
+            [
+                "garage_query"
+            ]
+        ]
+    },
+    {
+        "id": "garage_seed_out",
+        "type": "link out",
+        "z": "garage_dashboard",
+        "name": "Dữ liệu khởi động",
+        "mode": "link",
+        "links": [
+            "garage_seed_in"
+        ],
+        "x": 755,
+        "y": 380,
+        "wires": []
+    },
+    {
         "id": "garage_status",
         "type": "status",
         "z": "garage_services",
@@ -458,8 +545,8 @@
         "z": "garage_services",
         "name": "Kết quả gửi ntfy / Gmail",
         "links": [],
-        "x": 155,
-        "y": 630,
+        "x": 965,
+        "y": 560,
         "wires": [
             [
                 "garage_logs"
@@ -471,17 +558,19 @@
         "type": "function",
         "z": "garage_services",
         "name": "Nhật ký ntfy và Gmail",
-        "func": "const s=global.get('garage19')||{}\n const p=msg.payload,kind=msg.topic\n if(!['alerts','emails'].includes(kind)||typeof p?.sent!=='boolean'||typeof p.text!=='string')return\n if(kind==='alerts'?!Number.isFinite(p.temp):typeof p.day!=='string')return\n const row={at:Number.isFinite(p.at)?p.at:Date.now(),text:p.text.slice(0,240),sent:p.sent}\n if(kind==='alerts')row.temp=p.temp\n else row.day=p.day.slice(0,20)\n s[kind]=[row,...(s[kind]||[])].slice(0,50)\n global.set('garage19',s)",
+        "func": "const s=global.get('garage19')||{}\n const p=msg.payload,kind=msg.topic\n if(!['alerts','emails'].includes(kind)||typeof p?.sent!=='boolean'||typeof p.text!=='string')return\n if(kind==='alerts'?!Number.isFinite(p.temp):typeof p.day!=='string')return\n const row={at:Number.isFinite(p.at)?p.at:Date.now(),text:p.text.slice(0,240),sent:p.sent}\n if(kind==='alerts')row.temp=p.temp\n else row.day=p.day.slice(0,20)\n s[kind]=[row,...(s[kind]||[])].slice(0,50)\n global.set('garage19',s)\nreturn {topic:'changed'}",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 960,
-        "y": 630,
+        "x": 1160,
+        "y": 420,
         "wires": [
-            []
+            [
+                "garage_live_out"
+            ]
         ]
     },
     {
@@ -494,39 +583,50 @@
         "wires": []
     },
     {
-        "id": "parking_inject0",
-        "type": "inject",
-        "z": "parking_lab",
-        "name": "Thử khoảng cách",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "parking/entry/distance",
-        "payload": "{\"distance\":42.5,\"has_car\":true}",
-        "payloadType": "json",
-        "x": 145,
-        "y": 60,
+        "id": "garage_save",
+        "type": "function",
+        "z": "garage_services",
+        "name": "Lọc số đo DHT11",
+        "func": "const p=msg.payload\nif(msg.topic!=='parking/basement/env'||msg.retain||p?.source!=='dht11'||!Number.isFinite(p.temp)||!Number.isFinite(p.hum)||p.hum<0||p.hum>100||p.temp<0||p.temp>50)return\nreturn {payload:{temp:p.temp,hum:p.hum,at:Date.now()}}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 360,
         "wires": [
             [
-                "parking_tx"
+                "garage_save_http"
             ]
         ]
     },
     {
-        "id": "parking_inject1",
+        "id": "garage_save_http",
+        "type": "function",
+        "z": "garage_services",
+        "name": "Supabase • ntfy nếu > 38 °C",
+        "func": "const backend = global.get('garageBackend')\nconst temp = msg.payload.temp\n// Gửi cảnh báo ngay cả khi Supabase chậm hoặc mất kết nối.\nconst saving = backend.save(msg.payload)\nlet alert\nif (temp <= backend.threshold) {\n    context.set('episode', null)\n} else if (!context.get('episode')) {\n    const episode = (context.get('serial') || 0) + 1\n    context.set('serial', episode)\n    context.set('episode', episode)\n    alert = await backend.notify(temp)\n    if (!alert.sent && context.get('episode') === episode) context.set('episode', null)\n}\nconst logId = await saving\nconst s = global.get('garage19') || {}\ns.storage = logId != null ? 'Đã lưu' : 'Lỗi lưu Supabase'\nglobal.set('garage19', s)\nnode.status({fill:logId != null ? 'green':'red',shape:'dot',text:s.storage})\nif (alert) return {payload:alert, logId}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 600,
+        "y": 360,
+        "wires": [
+            [
+                "garage_receipt"
+            ]
+        ]
+    },
+    {
+        "id": "garage_daily",
         "type": "inject",
-        "z": "parking_lab",
-        "name": "Thử JSON (chỉ Debug)",
+        "z": "garage_services",
+        "name": "22:00 Việt Nam",
         "props": [
             {
                 "p": "payload"
@@ -537,17 +637,148 @@
             }
         ],
         "repeat": "",
-        "crontab": "",
+        "crontab": "00 22 * * *",
         "once": false,
         "onceDelay": 0.1,
-        "topic": "parking/test/env",
-        "payload": "{\"temp\":31.5,\"hum\":65}",
-        "payloadType": "json",
-        "x": 145,
-        "y": 110,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 480,
         "wires": [
             [
-                "parking_tx"
+                "garage_mail"
+            ]
+        ]
+    },
+    {
+        "id": "garage_mail",
+        "type": "function",
+        "z": "garage_services",
+        "name": "Tổng hợp Supabase theo ngày",
+        "func": "try {\n    const report = await global.get('garageBackend').summarize(Date.now())\n    return {payload:report}\n} catch {\n    return {payload:{day:new Date().toLocaleDateString('vi-VN'),sent:false,\n        text:'Không đọc được dữ liệu báo cáo từ Supabase'}}\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 435,
+        "y": 480,
+        "wires": [
+            [
+                "garage_mail_http"
+            ]
+        ]
+    },
+    {
+        "id": "garage_mail_http",
+        "type": "function",
+        "z": "garage_services",
+        "name": "Gmail SMTP • ghi nhật ký",
+        "func": "let result = msg.payload\nif (result.parts) {\n    try {\n        result = await global.get('garageBackend').mail(result)\n    } catch {\n        result = {day:msg.payload.day,sent:false,text:'Không tải được người nhận hoặc tạo báo cáo'}\n    }\n}\nif (result.log_error) node.warn('Không ghi được email_logs')\nnode.status({fill:result.sent ? 'green':'red',shape:'dot',text:result.text.split(' · ')[0]})\nreturn {topic:'emails',payload:result}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 780,
+        "y": 480,
+        "wires": [
+            [
+                "garage_logs"
+            ]
+        ]
+    },
+    {
+        "id": "garage_receipt",
+        "type": "function",
+        "z": "garage_services",
+        "name": "Ghi nhật ký cảnh báo",
+        "func": "const result = msg.payload\nif (msg.logId != null) {\n    try {\n        await global.get('garageBackend').logAlert(msg.logId, result)\n    } catch {\n        node.warn('Không ghi được alert_logs')\n    }\n}\nnode.status({fill:result.sent ? 'green':'red',shape:'dot',text:result.text})\nreturn {topic:'alerts',payload:result}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 895,
+        "y": 360,
+        "wires": [
+            [
+                "garage_logs"
+            ]
+        ]
+    },
+    {
+        "id": "garage_tick",
+        "type": "inject",
+        "z": "garage_services",
+        "name": "Khởi động • mỗi phút",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "clock",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 245,
+        "wires": [
+            [
+                "garage_collect"
+            ]
+        ]
+    },
+    {
+        "id": "garage_live_out",
+        "type": "link out",
+        "z": "garage_services",
+        "name": "Phát trạng thái",
+        "mode": "link",
+        "links": [
+            "garage_live_in"
+        ],
+        "x": 1325,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "garage_boot_out",
+        "type": "link out",
+        "z": "garage_services",
+        "name": "Nạp 12 khoảng 5 phút",
+        "mode": "link",
+        "links": [
+            "garage_boot_in"
+        ],
+        "x": 625,
+        "y": 270,
+        "wires": []
+    },
+    {
+        "id": "garage_seed_in",
+        "type": "link in",
+        "z": "garage_services",
+        "name": "Dữ liệu khởi động",
+        "links": [
+            "garage_seed_out"
+        ],
+        "x": 255,
+        "y": 55,
+        "wires": [
+            [
+                "garage_collect"
             ]
         ]
     },
@@ -675,6 +906,11 @@
         "topic": "",
         "qos": "0",
         "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
         "broker": "parking_broker",
         "x": 430,
         "y": 180,
@@ -712,294 +948,10 @@
         "tostatus": false,
         "complete": "true",
         "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
         "x": 430,
         "y": 400,
         "wires": []
-    },
-    {
-        "id": "garage_save",
-        "type": "function",
-        "z": "garage_services",
-        "name": "Ghi số đo và xét ngưỡng",
-        "func": "const p=msg.payload\nif(msg.topic!=='parking/basement/env'||msg.retain||p?.source!=='dht11'||!Number.isFinite(p.temp)||!Number.isFinite(p.hum)||p.hum<0||p.hum>100||p.temp<0||p.temp>50)return\nreturn {kind:'env',url:'http://127.0.0.1:8000/environment',method:'POST',headers:{'x-garage-token':env.get('GARAGE_SERVICE_TOKEN'),'content-type':'application/json'},requestTimeout:30000,payload:{temp:p.temp,hum:p.hum}}",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 410,
-        "y": 360,
-        "wires": [
-            [
-                "garage_save_http"
-            ]
-        ]
-    },
-    {
-        "id": "garage_save_http",
-        "type": "http request",
-        "z": "garage_services",
-        "name": "Supabase và ntfy",
-        "method": "use",
-        "ret": "obj",
-        "paytoqs": "ignore",
-        "url": "",
-        "persist": false,
-        "senderr": false,
-        "headers": [],
-        "x": 670,
-        "y": 360,
-        "wires": [
-            [
-                "garage_receipt"
-            ]
-        ]
-    },
-    {
-        "id": "garage_daily",
-        "type": "inject",
-        "z": "garage_services",
-        "name": "22:00 Việt Nam",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "00 22 * * *",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 140,
-        "y": 480,
-        "wires": [
-            [
-                "garage_mail"
-            ]
-        ]
-    },
-    {
-        "id": "garage_mail",
-        "type": "function",
-        "z": "garage_services",
-        "name": "Tổng hợp theo ngày",
-        "func": "return {kind:'mail',method:'POST',url:'http://127.0.0.1:8000/daily-report',headers:{'x-garage-token':env.get('GARAGE_SERVICE_TOKEN')},requestTimeout:120000,payload:{}}",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 410,
-        "y": 480,
-        "wires": [
-            [
-                "garage_mail_http"
-            ]
-        ]
-    },
-    {
-        "id": "garage_mail_http",
-        "type": "http request",
-        "z": "garage_services",
-        "name": "Gmail SMTP",
-        "method": "use",
-        "ret": "obj",
-        "paytoqs": "ignore",
-        "url": "",
-        "persist": false,
-        "senderr": false,
-        "headers": [],
-        "x": 670,
-        "y": 480,
-        "wires": [
-            [
-                "garage_receipt"
-            ]
-        ]
-    },
-    {
-        "id": "garage_receipt",
-        "type": "function",
-        "z": "garage_services",
-        "name": "Kết quả và lỗi lưu trữ",
-        "func": "const p=msg.payload||{}\nif(msg.kind==='mail'){\n const ok=msg.statusCode===200&&typeof p.sent==='boolean'\n return {topic:'emails',payload:ok?p:{sent:false,day:new Date().toLocaleDateString('vi-VN'),text:typeof p.detail==='string'?p.detail:'Không gọi được báo cáo'}}\n}\nconst s=global.get('garage19')||{}\ns.storage=p.stored?'Đã lưu':'Lỗi lưu Supabase'\nglobal.set('garage19',s)\nnode.status({fill:p.stored?'green':'red',shape:'dot',text:s.storage})\nif(p.alert)return {topic:'alerts',payload:p.alert}",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 960,
-        "y": 420,
-        "wires": [
-            [
-                "garage_logs"
-            ]
-        ]
-    },
-    {
-        "id": "garage_query",
-        "type": "function",
-        "z": "garage_dashboard",
-        "name": "Khoảng xem / khởi động",
-        "func": "// Dùng cùng mốc kết thúc và thứ tự ổn định cho tất cả các trang.\nconst root=String(env.get('SUPABASE_URL')||'').replace(/\\/+$/,'')\nconst secret=env.get('SUPABASE_SECRET_KEY')\nconst device=env.get('GARAGE_DEVICE_ID')\nconst restore=!msg.req\nconst hours=restore?1:(msg.input?.hours??1)\nfunction reject(code,error){\n if(restore){node.status({fill:'red',shape:'ring',text:error});return}\n msg.statusCode=code\n msg.payload={error}\n msg.headers={'cache-control':'no-store'}\n return [null,msg]\n}\nif(![1,6,24,168].includes(hours))return reject(400,'Khoảng thời gian không hợp lệ.')\nif(!secret||!device||!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(root))return reject(503,'Thiếu cấu hình Supabase hoặc mã thiết bị.')\nconst end=Date.now()\n// Phục hồi cả 12 khoảng đã khép và phần đầu của khoảng hiện tại.\nconst start=(restore?Math.floor(end/300000)*300000:end)-hours*3600000\nmsg.range={hours,start,end,restore,rows:[],offset:0}\nmsg.baseUrl=root+'/rest/v1/env_logs?select=created_at,temp&order=created_at.desc,id.desc&limit=1000&device_id=eq.'+encodeURIComponent(device)+'&created_at=gte.'+encodeURIComponent(new Date(start).toISOString())+'&created_at=lte.'+encodeURIComponent(new Date(end).toISOString())\nmsg.url=msg.baseUrl+'&offset=0'\nmsg.headers={apikey:secret,Prefer:'count=exact'}\nif(secret.startsWith('eyJ'))msg.headers.authorization='Bearer '+secret\nmsg.method='GET'\nmsg.requestTimeout=12000\ndelete msg.payload\ndelete msg.statusCode\nreturn [msg,null]",
-        "outputs": 2,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 365,
-        "y": 240,
-        "wires": [
-            [
-                "garage_db"
-            ],
-            [
-                "garage_response"
-            ]
-        ]
-    },
-    {
-        "id": "garage_live",
-        "type": "function",
-        "z": "garage_dashboard",
-        "name": "Trực tiếp • SSE",
-        "func": "// Chỉ nhánh đã xác thực mới có msg.res. Link từ MQTT chỉ phát sự kiện.\nconst clients=context.get('clients')||new Set()\nif(!msg.res){\n for(const c of clients)c.push(false)\n return\n}\nconst res=msg.res._res\nif(res.destroyed||res.writableEnded)return\nres.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'})\nconst canControl=msg.canControl\nconst c={push(full){\n if(res.destroyed||res.writableEnded||res.writableNeedDrain)return\n const s=global.get('garage19')||{}\n const data=full?{alerts:[],emails:[],history:[],online:false,...s,canControl}:\n  {entry:s.entry,env:s.env,online:s.online,deviceOnline:s.deviceOnline,outputs:s.outputs||null,gate:s.gate,fan:s.fan,forecast:s.forecast||null,forecastInfo:s.forecastInfo}\n res.write('data: '+JSON.stringify({full,data})+'\\n\\n')\n}}\nclients.add(c)\ncontext.set('clients',clients)\nconst beat=setInterval(()=>c.push(true),5000)\nconst expiry=setTimeout(()=>res.end(),msg.liveMs)\nc.close=()=>{clearInterval(beat);clearTimeout(expiry);clients.delete(c);if(!res.writableEnded)res.end()}\nres.once('close',c.close)\nc.push(true)",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "for(const c of context.get('clients')||[])c.close();context.set('clients',null)",
-        "libs": [],
-        "x": 1090,
-        "y": 440,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "garage_tick",
-        "type": "inject",
-        "z": "garage_services",
-        "name": "Khởi động • mỗi phút",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "60",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "1",
-        "topic": "clock",
-        "payload": "",
-        "payloadType": "date",
-        "x": 160,
-        "y": 245,
-        "wires": [
-            [
-                "garage_collect"
-            ]
-        ]
-    },
-    {
-        "id": "garage_live_out",
-        "type": "link out",
-        "z": "garage_services",
-        "x": 1115,
-        "y": 220,
-        "name": "Phát trạng thái",
-        "links": [
-            "garage_live_in"
-        ],
-        "wires": [],
-        "mode": "link"
-    },
-    {
-        "id": "garage_live_in",
-        "type": "link in",
-        "z": "garage_dashboard",
-        "x": 965,
-        "y": 480,
-        "name": "Phát trạng thái",
-        "links": [
-            "garage_live_out"
-        ],
-        "wires": [
-            [
-                "garage_live"
-            ]
-        ]
-    },
-    {
-        "id": "garage_boot_out",
-        "type": "link out",
-        "z": "garage_services",
-        "x": 625,
-        "y": 270,
-        "name": "Nạp 12 khoảng 5 phút",
-        "links": [
-            "garage_boot_in"
-        ],
-        "wires": [],
-        "mode": "link"
-    },
-    {
-        "id": "garage_boot_in",
-        "type": "link in",
-        "z": "garage_dashboard",
-        "x": 195,
-        "y": 240,
-        "name": "Nạp 12 khoảng 5 phút",
-        "links": [
-            "garage_boot_out"
-        ],
-        "wires": [
-            [
-                "garage_query"
-            ]
-        ]
-    },
-    {
-        "id": "garage_seed_out",
-        "type": "link out",
-        "z": "garage_dashboard",
-        "x": 755,
-        "y": 380,
-        "name": "Dữ liệu khởi động",
-        "links": [
-            "garage_seed_in"
-        ],
-        "wires": [],
-        "mode": "link"
-    },
-    {
-        "id": "garage_seed_in",
-        "type": "link in",
-        "z": "garage_services",
-        "x": 255,
-        "y": 55,
-        "name": "Dữ liệu khởi động",
-        "links": [
-            "garage_seed_out"
-        ],
-        "wires": [
-            [
-                "garage_collect"
-            ]
-        ]
     }
 ]

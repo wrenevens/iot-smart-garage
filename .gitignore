@@ -11,3 +11,5 @@ secrets.h
 flows.json.$$$
 ai/data/
 ai/reports/
+
+node-red/node_modules/
