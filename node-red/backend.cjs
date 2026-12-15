@@ -1,6 +1,6 @@
 // Runs in the Node-RED process. Credentials and recipient addresses stay here.
 const nodemailer = require('nodemailer')
-const threshold = 38
+const { overheatThresholdC: threshold } = require('./garage-config.cjs')
 
 function createBackend(
   config = process.env,
@@ -56,6 +56,89 @@ function createBackend(
       )
       .catch(() => null)
     return pending
+  }
+
+  async function summarizeRecentDay(now = Date.now()) {
+    const start = now - 24 * 3600000
+    const params = new URLSearchParams({
+      select: 'created_at,temp',
+      order: 'created_at.asc,id.asc',
+      limit: '1000',
+    })
+    params.append('created_at', 'gte.' + new Date(start).toISOString())
+    params.append('created_at', 'lte.' + new Date(now).toISOString())
+    let count = 0
+    let sum = 0
+    let min = Infinity
+    let max = -Infinity
+    let hot = 0
+    let first = null
+    let last = null
+    const hourly = new Map()
+    for (let page = 0; page < 10; page++) {
+      params.set('offset', String(page * 1000))
+      const rows = await api('/rest/v1/env_logs?' + params)
+      if (!Array.isArray(rows)) throw Error('Dữ liệu lịch sử không hợp lệ')
+      for (const row of rows) {
+        const at = Date.parse(row.created_at)
+        if (
+          !Number.isFinite(row.temp) ||
+          !Number.isFinite(at) ||
+          at < start ||
+          at > now
+        )
+          throw Error('Số đo lịch sử không hợp lệ')
+        if (first === null) first = at
+        last = at
+        count++
+        sum += row.temp
+        min = Math.min(min, row.temp)
+        max = Math.max(max, row.temp)
+        if (row.temp > threshold) hot++
+        const hour = Math.floor(at / 3600000) * 3600000
+        const bin = hourly.get(hour) || {
+          count: 0,
+          sum: 0,
+          min: Infinity,
+          max: -Infinity,
+        }
+        bin.count++
+        bin.sum += row.temp
+        bin.min = Math.min(bin.min, row.temp)
+        bin.max = Math.max(bin.max, row.temp)
+        hourly.set(hour, bin)
+      }
+      if (rows.length < 1000)
+        return count
+          ? {
+              status: 'available',
+              hours: 24,
+              count,
+              periodStart: new Date(start).toISOString(),
+              periodEnd: new Date(now).toISOString(),
+              from: new Date(first).toISOString(),
+              to: new Date(last).toISOString(),
+              minTemp: min,
+              maxTemp: max,
+              meanTemp: +(sum / count).toFixed(2),
+              hotCount: hot,
+              hourly: [...hourly].map(([at, bin]) => ({
+                at: new Date(at).toISOString(),
+                count: bin.count,
+                minTemp: bin.min,
+                maxTemp: bin.max,
+                meanTemp: +(bin.sum / bin.count).toFixed(2),
+              })),
+            }
+          : {
+              status: 'missing',
+              hours: 24,
+              count: 0,
+              periodStart: new Date(start).toISOString(),
+              periodEnd: new Date(now).toISOString(),
+            }
+    }
+    throw Error('Quá nhiều số đo trong 24 giờ')
   }
 
   async function notify(temp) {
@@ -233,7 +316,15 @@ function createBackend(
     }
   }
 
-  return { threshold, save, notify, logAlert, summarize, mail }
+  return {
+    threshold,
+    save,
+    summarizeRecentDay,
+    notify,
+    logAlert,
+    summarize,
+    mail,
+  }
 }
 
 module.exports = { createBackend }

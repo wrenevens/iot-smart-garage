@@ -77,6 +77,32 @@ test('ID 6: chỉ ghi DHT11 thật, kèm thời gian nhận',async()=>{
   assert.equal(row.temp,38)
 })
 
+test('Chatbot tóm tắt đủ 24 giờ từ Supabase và phân biệt không có bản ghi',async()=>{
+  const now=Date.UTC(2026,11,15,12)
+  const calls=[]
+  const backend=createBackend(config,async(url)=>{
+    calls.push(new URL(url))
+    return {ok:true,json:async()=>[
+      {created_at:new Date(now-3900000).toISOString(),temp:29},
+      {created_at:new Date(now-60000).toISOString(),temp:39}
+    ]}
+  })
+  const summary=await backend.summarizeRecentDay(now)
+  assert.equal(summary.status,'available')
+  assert.equal(summary.count,2)
+  assert.equal(summary.minTemp,29)
+  assert.equal(summary.maxTemp,39)
+  assert.equal(summary.meanTemp,34)
+  assert.equal(summary.hotCount,1)
+  assert.equal(summary.hourly.length,2)
+  assert.deepEqual(summary.hourly.map(b=>b.meanTemp),[29,39])
+  assert.match(calls[0].searchParams.getAll('created_at')[0],/^gte\./)
+  assert.match(calls[0].searchParams.getAll('created_at')[1],/^lte\./)
+
+  const empty=createBackend(config,async()=>({ok:true,json:async()=>[]}))
+  assert.deepEqual((await empty.summarizeRecentDay(now)).status,'missing')
+})
+
 test('ID 8: một lần mỗi đợt, liên kết đúng env_log_id',async()=>{
   const h=harness()
   await Promise.all([38,39,40,38,39].map(t=>h.measure(t)))

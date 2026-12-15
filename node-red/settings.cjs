@@ -11,5 +11,6 @@ module.exports = {
     ...base.functionGlobalContext,
     garageDashboard: require('./dashboard.cjs').createDashboard(),
     garageBackend: require('./backend.cjs').createBackend(),
+    garageChat: require('./chat.cjs'),
   },
 }

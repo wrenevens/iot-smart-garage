@@ -40,6 +40,8 @@ node --env-file=.env "$(command -v node-red)" --settings node-red/settings.cjs -
 
 Dùng `start.ps1` để nạp [settings.cjs](node-red/settings.cjs). Các Function trong tab Dữ liệu và dịch vụ gọi [backend.cjs](node-red/backend.cjs) qua `global.get("garageBackend")` trong tiến trình Node-RED. ID 6 ghi env_logs, ID 8 gửi ntfy và ghi alert_logs, ID 9 tổng hợp dữ liệu, gửi Gmail SMTP và ghi daily_reports, email_logs. Chỉ ID 12 gọi FastAPI qua `POST /predict`. Khởi động lại sau khi sửa module hoặc .env.
 
+Trong tab **Dữ liệu và dịch vụ**, bấm Inject `TEST DHT11: 31 °C`, `39 °C` hoặc `38 °C` để thử luồng nhận số đo, lưu Supabase và xét cảnh báo. Bấm `39 °C` lần đầu để thử ntfy; bấm `38 °C` rồi `39 °C` để thử một đợt cảnh báo mới. Ba nút `TEST HC-SR04` thử trạng thái có xe, trống và lỗi echo trên Dashboard. Các nút này đưa dữ liệu thẳng vào backend, không phát MQTT và không tự chạy. **Số đo DHT11 thử được ghi vào env_logs và báo cáo như số đo thật; nút 39 °C có thể gửi ntfy thật.** Chỉ bấm trong môi trường thử nghiệm hoặc xóa các bản ghi thử sau đó.
+
 ## ESP32-C6 Super Mini
 
 - Arduino IDE chọn **ESP32C6 Dev Module**, bật **USB CDC On Boot**. Cài PubSubClient, ArduinoJson 7, DHT sensor library của Adafruit và Adafruit Unified Sensor.
@@ -63,7 +65,7 @@ GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn đị
 | Topic MQTT | Dữ liệu |
 |---|---|
 | parking/entry/distance | `{"distance":25,"has_car":true,"source":"hc-sr04"}` mỗi giây. Lỗi đo trả null và mã lỗi. |
-| parking/basement/env | `{"temp":31,"hum":65,"source":"dht11"}`. Mẫu từ nút test ở parking/test/env chỉ vào Debug. |
+| parking/basement/env | `{"temp":31,"hum":65,"source":"dht11"}`. Các nút TEST trong tab backend đưa mẫu cùng định dạng trực tiếp vào luồng xử lý. |
 | parking/entry/gate | `{"gate":"OPEN"}` hoặc `{"gate":"CLOSE"}` |
 | parking/basement/fan | `{"fan":"ON"}` hoặc `{"fan":"OFF"}` |
 | parking/device/status | Cờ online, Last Will khi mất kết nối |
@@ -74,6 +76,8 @@ GPIO8, 9 và 15 là các chân strapping. Nếu khởi động không ổn đị
 3. Khi vượt 38 °C, ntfy gửi một lần nếu thành công, cho phép cảnh báo lại sau khi về ≤38 °C. Thống kê Gmail đếm số mẫu vượt ngưỡng. Nhật ký giao diện chứa 50 kết quả gần nhất mỗi kênh trong phiên, Node-RED lưu alert_logs, email_logs và daily_reports.
 4. Khi Node-RED khởi động, backend tự đọc Supabase từ đầu 12 khoảng 5 phút đã khép lại đến hiện tại. Khoảng đang đo được giữ cho lượt tiếp theo. Mô hình nhận 12 trung vị từ cũ đến mới, trả 6 dự báo. Nếu thiếu khoảng thì chờ MQTT bổ sung, không tự điền. Nếu truy vấn lỗi thì thử lại mỗi phút. Khoảng xem lịch sử không thay đổi đầu vào AI. Chạy `node --test tests/history.test.cjs` để kiểm tra logic này.
 5. Kiểm thử với dịch vụ giả bằng `node --test tests/*.test.cjs` và kiểm tra FastAPI bằng `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Chỉ kiểm thử thực tế với người nhận đồng ý.
+
+Để thử dự báo ngay, bấm **TEST dự báo: mẫu ngẫu nhiên 60 phút** trong tab backend của Node-RED. Mỗi lần bấm thay 60 mẫu theo phút trong bộ nhớ bằng một chuỗi có nhiệt độ nền, xu hướng và dao động ngẫu nhiên. FastAPI nhận 12 trung vị 5 phút và trả 6 điểm dự báo. Kết quả hiện nhãn **Dữ liệu mẫu** trên Dashboard. Nút này không ghi Supabase và không gửi cảnh báo.
 
 ## Báo cáo và mô hình
 

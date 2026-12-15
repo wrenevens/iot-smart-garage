@@ -1,4 +1,9 @@
 // Each Dashboard socket owns its session. Only widget values leave this module.
+const {
+  overheatThresholdC,
+  forecastStepMinutes,
+} = require('./garage-config.cjs')
+
 const groups = [
   'overview',
   'gate',
@@ -86,25 +91,31 @@ function render(session, state, put, now) {
   put(
     'reading',
     env
-      ? (env.temp > 38 ? 'Quá nhiệt' : 'Trong ngưỡng') + ' · ' + when(env.at)
+      ? (env.temp > overheatThresholdC ? 'Quá nhiệt' : 'Trong ngưỡng') +
+          ' · ' +
+          when(env.at)
       : 'Chưa có số đo mới',
   )
   const f = now - s.forecast?.at < 600000 ? s.forecast : null
   const values = f?.values || []
   put(
     'predicted',
-    values.map((temp, i) => ({ at: f.at + 300000 * (i + 1), temp })),
+    values.map((temp, i) => ({
+      at: f.at + forecastStepMinutes * minute * (i + 1),
+      temp,
+    })),
   )
   const delta = values[5] - (env?.temp ?? values[0])
   put(
     'trend',
     f
-      ? 'Sau 30 phút ' +
+      ? (f.sample ? 'Dữ liệu mẫu · ' : '') +
+          `Sau ${values.length * forecastStepMinutes} phút ` +
           values[5].toFixed(1) +
           ' °C · ' +
           (Math.abs(delta) < 0.1 ? 'Ổn định' : delta > 0 ? 'Tăng' : 'Giảm') +
-          (values.some((v) => v > 38)
-            ? ' · Có thể vượt 38 °C'
+          (values.some((v) => v > overheatThresholdC)
+            ? ` · Có thể vượt ${overheatThresholdC} °C`
             : ' · Trong ngưỡng')
       : s.forecastInfo || 'Chờ đủ 12 khoảng đo',
   )
@@ -138,19 +149,28 @@ function render(session, state, put, now) {
 }
 
 function createDashboard(call = api) {
+  // Mỗi socket trình duyệt có một phiên riêng; các widget chỉ nhận dữ liệu của phiên đó.
   const sessions = new Map()
   return async function handle(msg, read, send) {
     const id = msg._client?.socketId
+    // key là tên đầu ra của widget_router:
+    // control/notice/toast: điều hướng và thông báo; dialog: hội thoại Gemini.
+    // entry/distance/last/fanLast: lối vào và lệnh thiết bị.
+    // temperature/humidity/reading: DHT11; trend/predicted: dự báo.
+    // range/measured: lịch sử nhiệt độ; alerts/emails: nhật ký.
     const emit = (socket, key, payload) =>
       send(key, { _client: { socketId: socket }, payload })
     function close(socket, reason, options = {}) {
       sessions.delete(socket)
+      // ui-control chuyển từ nhóm widget bãi xe về nhóm đăng nhập/đăng ký.
       emit(socket, 'control', {
         groups: { show: authGroups, hide: groups },
         ...options.navigation,
       })
+      // Xóa bảng hội thoại, nhật ký và hai biểu đồ khi phiên kết thúc.
       for (const key of ['dialog', 'alerts', 'emails', 'measured', 'predicted'])
         emit(socket, key, [])
+      // Các ui-text trở về dấu gạch ngang; các ui-gauge trở về rỗng.
       for (const key of [
         'entry',
         'last',
@@ -162,6 +182,7 @@ function createDashboard(call = api) {
         emit(socket, key, '—')
       for (const key of ['distance', 'temperature', 'humidity'])
         emit(socket, key, null)
+      // notice hiển thị lý do; toast chỉ hiện khi có chuyển trang.
       emit(socket, 'notice', reason)
       if (options.navigation) emit(socket, 'toast', reason)
     }
@@ -169,6 +190,7 @@ function createDashboard(call = api) {
       if (!s.token || sessions.get(socket) !== s) return
       if (s.exp <= Date.now())
         return close(socket, 'Phiên hết hạn. Vui lòng đăng nhập lại.')
+      // render tạo giá trị cho các widget; cache tránh gửi lại giá trị không đổi.
       render(
         s,
         read(),
@@ -182,6 +204,7 @@ function createDashboard(call = api) {
       )
     }
     if (!id) {
+      // Inject mỗi giây vẽ lại widget cho tất cả phiên đang mở.
       if (msg.topic === 'tick')
         for (const [socket, s] of sessions) paint(socket, s)
       return
@@ -195,6 +218,7 @@ function createDashboard(call = api) {
     let s = sessions.get(id)
     const current = () => sessions.get(id) === s
     async function history(hours) {
+      // Bộ chọn khoảng xem/Tải lại cập nhật biểu đồ measured và nhãn range.
       const version = ++s.version
       s.hours = hours
       s.warning = ' · Đang tải…'
@@ -214,6 +238,7 @@ function createDashboard(call = api) {
     }
     try {
       if (authActions.includes(action)) {
+        // Hai ui-form đăng nhập/đăng ký dùng notice để báo tiến trình và lỗi.
         if (
           action === 'signup' &&
           msg.payload?.password !== msg.payload?.confirm
@@ -247,6 +272,7 @@ function createDashboard(call = api) {
         if (!Number.isFinite(exp) || exp <= Date.now()) throw Error('JWT')
         s.exp = exp
         s.token = data.token
+        // Đăng nhập thành công: ui-control hiện các nhóm widget bãi xe.
         put('control', { groups: { show: groups, hide: authGroups } })
         // Wait for Dashboard to mount hidden tables before sending scoped values.
         await new Promise((resolve) => setTimeout(resolve, 300))
@@ -262,10 +288,12 @@ function createDashboard(call = api) {
       if (action === 'range' && [1, 6, 24, 168].includes(msg.payload))
         return await history(msg.payload)
       if (Object.hasOwn(commands, action)) {
+        // Các nút barie/quạt gọi API command; toast báo kết quả cho phiên này.
         const [device, value] = commands[action]
         await call('command', { device, value }, s.token)
         if (current()) put('toast', 'Đã chuyển lệnh tới MQTT.')
       } else if (action === 'ask') {
+        // ui-form Gửi câu hỏi gọi API chat; ui-table dialog hiện hai lượt hội thoại.
         const question = String(msg.payload?.question || '').trim()
         if (!question || s.busy) return
         s.busy = true

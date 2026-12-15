@@ -7,17 +7,18 @@ const minute = 60000
 const step = 5 * minute
 const origin = Date.UTC(2026, 11, 14, 6, 15)
 const now = origin + 4 * minute
-function harness() {
-  const context = new Map(), global = new Map(), sent = []
+function harness(random = Math.random) {
+  const context = new Map(), global = new Map(), flow = new Map(), sent = []
   const env = new Map(Object.entries({
     SUPABASE_URL:'https://example.supabase.co', SUPABASE_SECRET_KEY:'fake',
     PREDICT_URL:'http://localhost:8000/predict'
   }))
   const node = { status(){}, send(x){sent.push(x)} }
+  const math = Object.assign(Object.create(Math),{random})
   class Clock extends Date { static now(){return now} }
   function run(id,msg) {
-    const fn = new Function('msg','node','context','global','env','Date',nodeById(id).func)
-    return fn(msg,node,context,global,env,Clock)
+    const fn = new Function('msg','node','context','global','flow','env','Date','Math',nodeById(id).func)
+    return fn(msg,node,context,global,flow,env,Clock,math)
   }
   return {run, sent, state:()=>global.get('garage19')}
 }
@@ -25,7 +26,7 @@ function harness() {
 test('Khởi động lấy đủ 12 khoảng đã khép, bỏ khoảng đang đo, không đảo thứ tự',()=>{
   const {run,sent}=harness()
   run('garage_collect',{topic:'clock'})
-  const req=run('garage_query',sent[0][2])[0]
+  const req=run('garage_query',sent[0][1])[0]
   assert.ok(!new URL(req.url).searchParams.has('device_id'))
   assert.equal(req.range.start,origin-12*step)
   assert.equal(req.range.end,now)
@@ -71,6 +72,37 @@ test('Mất Supabase lúc khởi động có thể thử lại mà không tự t
   run('garage_collect',{topic:'clock'})
   run('garage_collect',{restoreFailed:true})
   run('garage_collect',{topic:'clock'})
-  assert.equal(sent.filter(event=>event[2]?.topic==='restore').length,2)
+  assert.equal(sent.filter(event=>event[1]?.topic==='restore').length,2)
   assert.equal(state().forecast,undefined)
+})
+
+test('Nút TEST tạo lại mẫu 60 phút và chỉ nhận kết quả mới nhất',()=>{
+  let random=0
+  const {run,state}=harness(()=>random)
+  const button=nodeById('garage_test_forecast')
+  const currentMinute={at:now,temp:26}
+  const replaced={at:now-2*minute,temp:40}
+  run('garage_collect',{restoreRows:[currentMinute,replaced]})
+  assert.equal(state().forecast,undefined)
+  assert.equal(button.once,false)
+  assert.deepEqual(button.wires,[['garage_collect']])
+
+  const [first]=run('garage_collect',{topic:button.topic})
+  random=0.999
+  const [second]=run('garage_collect',{topic:button.topic})
+  assert.equal(first.payload.history.length,12)
+  assert.equal(second.payload.history.length,12)
+  assert.ok(first.payload.history.at(-1)<first.payload.history[0])
+  assert.ok(second.payload.history.at(-1)>second.payload.history[0])
+  const samples=state().history.slice(0,-1)
+  assert.deepEqual(samples.map(row=>row.at),Array.from({length:60},(_,i)=>now-(59-i)*minute-1))
+  assert.ok(samples.every(row=>row.temp>=32.3&&row.temp<=36.4))
+  assert.deepEqual(state().history.at(-1),currentMinute)
+  assert.deepEqual(second.payload.history,samples.filter((_,i)=>i===0||(i>=3&&i<=53&&(i-3)%5===0)).map(row=>row.temp))
+
+  const payload={predictions:[32,32,32,33,33,33]}
+  run('garage_result',{...first,statusCode:200,payload})
+  assert.equal(state().forecast,undefined)
+  run('garage_result',{...second,statusCode:200,payload})
+  assert.deepEqual(state().forecast,{at:origin,values:payload.predictions,sample:true})
 })
